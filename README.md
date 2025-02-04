@@ -1,2 +1,4 @@
-# optianon
-Anonymity Optimization
+# OptiAnon - Anonymity Optimization
+
+This software implements a measure for node anonymity in a simple graph, based on the number of nodes and edges in the ego network of that node. A node is anonymous if it is not at a unique position in the graph. It then provides code to traverse the search space of possible solutions to the network anonymization problem, in which the goal is to minimize uniquess given a particular budget of edge deletions. 
+OptiAnon builds on the [teexgraph](https://github.com/franktakes/teexgraph) software for manipulating the graph data. 
