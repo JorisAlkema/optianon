@@ -7,7 +7,7 @@ OptiAnon builds on the [teexgraph](https://github.com/franktakes/teexgraph) soft
 
 Clone the git repository and enter its directory.
 
-``git clone https://github.com/franktakes/teexgraph.git libs/.`` 
+``git clone https://github.com/franktakes/teexgraph.git libs/teexgraph`` 
 
 ``mkdir build``
 
