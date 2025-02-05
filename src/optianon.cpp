@@ -48,6 +48,7 @@ pair<int, int> egoState(const int i, Graph & G, vector< unordered_set<int> > & d
 int uniqueNodes(Graph & G, vector< unordered_set<int> > & deletedEdges, EP & ep, int modifiedA = -1, int modifiedB = -1) {
 
     vector<bool> modifiedmask(G.nodes(Scope::FULL), false);
+    ep.stateCount.clear();
     
 	// fetch vicinity of modifiedA and modifiedB
 	if(modifiedA != -1) {
@@ -58,24 +59,29 @@ int uniqueNodes(Graph & G, vector< unordered_set<int> > & deletedEdges, EP & ep,
 		const auto& neighborsB = G.neighbors(modifiedB);
 
 		for (const auto& neighbor : neighborsA) {
-		    if (deletedEdges[modifiedA].find(neighbor) == deletedEdges[modifiedA].end()) 
+		    if (deletedEdges[modifiedA].find(neighbor) == deletedEdges[modifiedA].end())  {
 		    	modifiedmask[neighbor] = true;
+		    }
 		}
 
 		for (const auto& neighbor : neighborsB) {
-		    if (deletedEdges[modifiedB].find(neighbor) == deletedEdges[modifiedB].end()) 
+		    if (deletedEdges[modifiedB].find(neighbor) == deletedEdges[modifiedB].end()) {
 		        modifiedmask[neighbor] = true;
+		    }
 		}
+	    for (int i = 0; i < G.nodes(Scope::FULL); i++) {       	
+		    if(modifiedmask[i]) 
+		    	ep.states[i] = egoState(i, G, deletedEdges);
+		    ep.stateCount[ep.states[i]]++;    
+		}		
 	}
-	
-	
-    ep.stateCount.clear();
-    // Update states for all nodes and update stateCount
-    for (int i = 0; i < G.nodes(Scope::FULL); i++) {
-        if(modifiedmask[i] || modifiedA == -1) 
-        	ep.states[i] = egoState(i, G, deletedEdges);
-        ep.stateCount[ep.states[i]]++;    
+	else {
+	    for (int i = 0; i < G.nodes(Scope::FULL); i++) {       	
+	    	ep.states[i] = egoState(i, G, deletedEdges);
+	        ep.stateCount[ep.states[i]]++;    
+	    }
     }
+
     
 	// use stateCount to derive who is unique; could also store who we have per class and update that on the fly to prevent the loop here
 	ep.uniqueNodes = 0;
@@ -114,7 +120,7 @@ void startOptiAnon(Graph & G) {
 
 	// stopping criteria
 	int targetUniqueness = 0; // uniqueness / 10; // G.nodes(Scope::FULL) * 0.05;
-	int budget = (long)G.edges(Scope::FULL);// * 0.05; // G.edges(Scope::FULL)+1; //
+	int budget = (long)G.edges(Scope::FULL);//* 0.05; // G.edges(Scope::FULL)+1; //
 	
 	// starting info
 	cerr << "Nodes: "	<< G.nodes(Scope::FULL) << '\n'
@@ -127,7 +133,7 @@ void startOptiAnon(Graph & G) {
 	T.click();	
 	
 	// keep track of best
-	double bestUniqueness = uniqueness;	
+	int bestUniqueness = uniqueness;	
 	int globalBestUniqueness = uniqueness;	
 	std::vector<std::unordered_set<int>> bestDeletedEdges, globalBestDeletedEdges;
 	
@@ -150,20 +156,7 @@ void startOptiAnon(Graph & G) {
                     deletedEdges[neighbor].insert(ego);
 
                     // compute new uniqueness
-                    double newUniqueness = uniqueNodes(G, deletedEdges, ep, ego, neighbor);
-                    if(newUniqueness <= uniqueness) {
-                    
-                    	// "unique"
-                    	/*if(ep.unique[ego])
-                    		newUniqueness -= 0.1;
-                    	if(ep.unique[neighbor])
-                    		newUniqueness -= 0.1;  
-                    	*/
-                    	
-                    	// "max degree"
-                    	//newUniqueness -= (long)G.neighbors(ego).size() / 100.0;
-                    	//newUniqueness -= (long)G.neighbors(neighbor).size() / 100.0;                    	
-                    }
+                    int newUniqueness = uniqueNodes(G, deletedEdges, ep, ego, neighbor);
                     evals++;                    
                     
                     // see if this solution is better than the current best, and update if needed
@@ -172,7 +165,7 @@ void startOptiAnon(Graph & G) {
                         bestDeletedEdges = deletedEdges;
                         //bestA = ego; 
                         //bestB = neighbor;
-                        if((int)(bestUniqueness+0.5) < globalBestUniqueness)
+                        if(bestUniqueness < globalBestUniqueness)
                         	globalBestUniqueness = bestUniqueness;
                     }
 
