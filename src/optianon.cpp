@@ -117,12 +117,12 @@ void startOptiAnon(Graph & G, double budget_percentage = -1) {
 		if(budget_percentage >= 1) 
 			budget = budget_percentage;
 		else
-			budget *= budget_percentage;
+			budget *= budget_percentage/2;
 	}
 	
 	// starting info
 	cerr << "Nodes: "	<< G.nodes(Scope::FULL) << '\n'
-	 	<< "Edges: " << G.edges(Scope::FULL) << '\n'
+	 	<< "Edges: " << G.edges(Scope::FULL)/2 << '\n'
 	  	<< "Self-edges: " << G.selfEdges(Scope::FULL) << '\n'
 	  	<< "Target uniqueness: " << targetUniqueness << '\n' 	  	
 	  	<< "Budget: " << budget << '\n' 	  		  	
