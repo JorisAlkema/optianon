@@ -1,7 +1,7 @@
 /*
- * teexGraph --- by Frank Takes --- https://github.com/franktakes/teexgraph
+ * optiAnon --- by Frank Takes --- https://github.com/franktakes/optianon
  *
- * Example main-file showing how to use teexGraph
+ * Anonymity Optimization
  */
 
 #include <teexgraph/Graph.h>
@@ -35,7 +35,13 @@ int main(const int argc, const char* argv[]) {
 
     T.click();
     
-	startOptiAnon(G);
+    if(argc >= 3) {
+    	double budget_perc = atof(argv[2]);
+    	startOptiAnon(G, budget_perc);
+    }
+    else {
+    	startOptiAnon(G, -1);
+    }
 
 	T.click();
 

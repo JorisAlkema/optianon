@@ -30,12 +30,13 @@ struct EP {
 };
 
 void 				printSolution(Graph &, std::vector<std::unordered_set<int>>);
-void 				startOptiAnon(Graph &);
+void 				startOptiAnon(Graph &, const double);
 std::pair<int,int> 	egoState(const int, Graph &,std::vector< std::unordered_set<int> > &);
-int 				uniqueNodes(Graph &, 
-								std::vector< std::unordered_set<int> > &, 
-								EP &, 
-								std::vector<std::pair<int, int>> &, 
-								int, int);
-
+int 				uniqueNodes(
+						Graph &, 
+						std::vector< std::unordered_set<int> > &, 
+						EP &, 
+						std::vector<std::pair<int, int>> &, 
+						int, int);
 }
+

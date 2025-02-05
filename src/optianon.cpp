@@ -104,7 +104,7 @@ void printSolution(Graph & G, std::vector<std::unordered_set<int>> deletedEdges)
 }
 
 // optimize anonymity given an input graph G
-void startOptiAnon(Graph & G) {
+void startOptiAnon(Graph & G, double budget_percentage = -1) {
 
 	// initialize a timer that you can click() to see progressed time
 	Timer T;
@@ -114,13 +114,18 @@ void startOptiAnon(Graph & G) {
 	std::vector<std::unordered_set<int>> deletedEdges(G.nodes(Scope::FULL));
 	EP ep(G.nodes(Scope::FULL));
 
-	
 	// get initial uniqueness
 	double uniqueness = uniqueNodes(G, deletedEdges, ep); 
 
 	// stopping criteria
 	int targetUniqueness = 0; // uniqueness / 10; // G.nodes(Scope::FULL) * 0.05;
-	int budget = (long)G.edges(Scope::FULL);//* 0.05; // G.edges(Scope::FULL)+1; //
+	int budget = (long)G.edges(Scope::FULL);
+	if(budget_percentage != -1) {
+		if(budget_percentage >= 1) 
+			budget = budget_percentage;
+		else
+			budget *= budget_percentage;
+	}
 	
 	// starting info
 	cerr << "Nodes: "	<< G.nodes(Scope::FULL) << '\n'
