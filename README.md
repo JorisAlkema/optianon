@@ -42,4 +42,4 @@ In the ``scripts`` folder, a python3 script titled `compute_anonymity.py` can be
 ``python3 compute_anonymity.py NETWORKFILENAME [OPTIANONOUTPUT]``
 
 Here, ``NETWORKFILENAME`` is again a (path to a) file containing an edge list of integer pairs representing the structure of the graph.
-Then, [OPTIANONOUTPUT] is the output of the `optianon` code, which you can create by piping the standard output to a file. If the latter parameter is omitted, only the uniqueness of the graph is given, otherwise it also gives the uniqueness of the graph after deleting the edges from ``[OPTIANONOUTPUT]``.
+Then, `[OPTIANONOUTPUT]` is the output of the `optianon` code, which you can create by piping the standard output of `optianon` to a file. If the latter parameter is omitted, only the uniqueness of the graph is given, otherwise it also gives the uniqueness of the graph after deleting the specified edges. 
