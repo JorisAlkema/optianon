@@ -189,7 +189,7 @@ void startOptiAnon(Graph & G, double budget_percentage = -1) {
 	  	<< endl;	
 	  	
 	  	// output line
-	  	cout <<	bestA << '\t' << bestB << '\t' << bestUniqueness << '\t' << globalBestUniqueness 
+	  	cout <<	G.revMapNode(bestA) << '\t' << G.revMapNode(bestB) << '\t' << bestUniqueness << '\t' << globalBestUniqueness 
 	  		 << '\t' << (double)globalBestUniqueness / (double)G.nodes(Scope::FULL) << endl;
 	  	
 	  	// print degree of unique nodes
@@ -201,8 +201,6 @@ void startOptiAnon(Graph & G, double budget_percentage = -1) {
 	  	*/	  	
 	  	
 	} // while
-	
-	T.click();		
 	
 	cerr << "Iterations, evaluations and global best value: ";
 	clog << its << '\t' << evals << '\t' << globalBestUniqueness << endl;

@@ -24,3 +24,13 @@ Clone the git repository and enter its directory.
 Here, ``FILENAME`` is a (path to a) file containing an edge list of integer pairs representing the structure of the graph.
 
 Optionally, a parameter ``[BUDGET]`` indicating the allowed budget can be specified. If it is >= 1, it indicates the precise number of edge deletions, if it is < 1, the percentage of the total number of edges that is to be deleted. 
+
+## Output
+
+The program writes 5 tab-separated columns to the standard output:
+
+1. ID of the source of the edge deleted in this iteration
+2. ID of the target of the edge deleted in this iteration
+3. Quality of this solution in terms of number of unique nodes in this iteration
+4. Best solution found so far
+5. Best uniqueness percentage found so far (column 4 divided by the number of nodes)
