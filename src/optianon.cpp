@@ -133,7 +133,6 @@ void startOptiAnon(Graph & G, double budget_percentage = -1) {
 	// keep track of best
 	int bestUniqueness = uniqueness;	
 	int globalBestUniqueness = uniqueness;	
-	std::vector<std::unordered_set<int>> bestDeletedEdges, globalBestDeletedEdges;
 	
 	// this is BEST FIRST SEARCH
 	int its = 0, evals = 0, bestA = -1, bestB = -1;
