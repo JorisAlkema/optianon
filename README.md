@@ -19,7 +19,8 @@ Clone the git repository and enter its directory.
 
 ## Running
 
-``./optianon.h FILENAME`` 
+``./optianon.h FILENAME [BUDGET]`` 
 
 Here, ``FILENAME`` is a (path to a) file containing an edge list of integer pairs representing the structure of the graph.
 
+Optionally, a parameter ``[BUDGET]`` indicating the allowed budget can be specified. If it is >= 1, it indicates the precise number of edge deletions, if it is < 1, the percentage of the total number of edges that is to be deleted. 
