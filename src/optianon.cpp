@@ -96,13 +96,6 @@ int uniqueNodes(Graph & G, vector< unordered_set<int> > & deletedEdges, EP & ep,
   	return ep.uniqueNodes;
 }
 
-void printSolution(Graph & G, std::vector<std::unordered_set<int>> deletedEdges) {
-	for (int ego=0; ego<(signed)deletedEdges.size(); ego++) {
-		for (int alter : deletedEdges[ego])
-			cout << G.revMapNode(ego) << '\t' << G.revMapNode(alter) << endl;
-	}
-}
-
 // optimize anonymity given an input graph G
 void startOptiAnon(Graph & G, double budget_percentage = -1) {
 
@@ -143,7 +136,7 @@ void startOptiAnon(Graph & G, double budget_percentage = -1) {
 	std::vector<std::unordered_set<int>> bestDeletedEdges, globalBestDeletedEdges;
 	
 	// this is BEST FIRST SEARCH
-	int its = 0, evals = 0;//, bestA, bestB;
+	int its = 0, evals = 0, bestA = -1, bestB = -1;
 	while(globalBestUniqueness > targetUniqueness && its < budget) { 
 		its++;
 		bestUniqueness = G.nodes(Scope::FULL)+1;	
@@ -167,9 +160,8 @@ void startOptiAnon(Graph & G, double budget_percentage = -1) {
                     // see if this solution is better than the current best, and update if needed
                     if (newUniqueness < bestUniqueness) {
                         bestUniqueness = newUniqueness;
-                        bestDeletedEdges = deletedEdges;
-                        //bestA = ego; 
-                        //bestB = neighbor;
+                        bestA = ego; 
+                        bestB = neighbor;
                         if(bestUniqueness < globalBestUniqueness)
                         	globalBestUniqueness = bestUniqueness;
                     }
@@ -182,9 +174,8 @@ void startOptiAnon(Graph & G, double budget_percentage = -1) {
                 }
             }
 		} // for
-		deletedEdges = bestDeletedEdges;
-		//deletedEdges[bestA].insert(bestB);
-		//deletedEdges[bestB].insert(bestA);	
+		deletedEdges[bestA].insert(bestB);
+		deletedEdges[bestB].insert(bestA);	
 		uniqueness = uniqueNodes(G, deletedEdges, ep);//, ego, neighbor);
 		evals++;
 	  	
@@ -195,7 +186,11 @@ void startOptiAnon(Graph & G, double budget_percentage = -1) {
 	  	//<< "uniqueness: " 
 	  	<< bestUniqueness << '\t' << globalBestUniqueness << '\t'
 	  	<< (double)globalBestUniqueness / (double)G.nodes(Scope::FULL) << '\t' 
-	  	<< endl;			
+	  	<< endl;	
+	  	
+	  	// output line
+	  	cout <<	bestA << '\t' << bestB << '\t' << bestUniqueness << '\t' << globalBestUniqueness 
+	  		 << '\t' << (double)globalBestUniqueness / (double)G.nodes(Scope::FULL) << endl;
 	  	
 	  	// print degree of unique nodes
 	  	/*
@@ -211,8 +206,6 @@ void startOptiAnon(Graph & G, double budget_percentage = -1) {
 	
 	cerr << "Iterations, evaluations and global best value: ";
 	clog << its << '\t' << evals << '\t' << globalBestUniqueness << endl;
-	
-	printSolution(G, deletedEdges);
 	
 } // void startOptiAnon
 
