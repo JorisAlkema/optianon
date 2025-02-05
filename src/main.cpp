@@ -1,5 +1,5 @@
 /*
- * optiAnon --- by Frank Takes --- https://github.com/franktakes/optianon
+ * optiAnon --- https://github.com/franktakes/optianon
  *
  * Anonymity Optimization
  */
