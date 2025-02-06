@@ -78,9 +78,10 @@ def compute_anon(file_name, del_file=None):
     print("Uniquess: ", get_anonymity(values, k))
 
 # main
+if len(sys.argv) >= 2:
+	compute_anon(sys.argv[1])	
 if len(sys.argv) >= 3:
 	compute_anon(sys.argv[1], sys.argv[2])
-else:
-	if len(sys.argv) >= 2:
-		compute_anon(sys.argv[1])	
+
+
 
