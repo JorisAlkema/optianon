@@ -75,7 +75,7 @@ def compute_anon(file_name, del_file=None):
             values[node_val] += [v]
         else:
             values[node_val] = [v]
-    print("Uniquess: ", get_anonymity(values, k))
+    print("Uniqueness: ", get_anonymity(values, k))
 
 # main
 if len(sys.argv) >= 2:
