@@ -37,10 +37,10 @@ int main(const int argc, const char* argv[]) {
     
     if(argc >= 3) {
     	double budget_perc = atof(argv[2]);
-    	startOptiAnon(G, budget_perc);
+    	greedySearch(G, budget_perc);
     }
     else {
-    	startOptiAnon(G, -1);
+    	greedySearch(G, -1);
     }
 
 	T.click();

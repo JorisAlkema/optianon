@@ -39,7 +39,7 @@ class GraphState {
 };
 
 
-void startOptiAnon(Graph &, const double);
+void greedySearch(Graph &, const double);
 
 }
 

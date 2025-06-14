@@ -134,7 +134,7 @@ long GraphState::getEvals() {
 } // getEvals
 
 // optimize anonymity given an input graph G
-void startOptiAnon(Graph & G, double budget_percentage = -1) {
+void greedySearch(Graph & G, double budget_percentage = -1) {
 
 	// initialize a timer that you can click() to see progressed time
 	Timer T;
@@ -149,12 +149,13 @@ void startOptiAnon(Graph & G, double budget_percentage = -1) {
 	// stopping criteria
 	int targetUniqueness = 0; 								// full anonymization
 	// int targetUniqueness = G.nodes(Scope::FULL) * 0.05;	// partial anonymization
-	int budget = (long)G.edges(Scope::FULL);
+	
+	int budget = (long)G.edges(Scope::FULL);				
 	if(budget_percentage != -1) {
 		if(budget_percentage >= 1) 
-			budget = budget_percentage;
+			budget = budget_percentage;						// fixed budget
 		else
-			budget *= budget_percentage/2;
+			budget *= budget_percentage/2;					// budget percentage 
 	}
 	
 	// starting info
@@ -172,7 +173,7 @@ void startOptiAnon(Graph & G, double budget_percentage = -1) {
 	int bestUniqueness = uniqueness;	
 	int globalBestUniqueness = uniqueness;	
 	
-	// this is BEST FIRST SEARCH
+	// this is GREEDY SEARCH
 	int its = 0, bestA = -1, bestB = -1;
 	while(globalBestUniqueness > targetUniqueness && its < budget) { 
 		its++;
@@ -183,7 +184,7 @@ void startOptiAnon(Graph & G, double budget_percentage = -1) {
             const auto& neighbors_ego = G.neighbors(ego);  // cache neighbors to avoid redundant lookups
             
             for (int j=0; j<(signed)neighbors_ego.size(); j++) {
-            	int neighbor = G.neighbors(ego)[j];
+            	int neighbor = neighbors_ego[j];
                 if (ego < neighbor && !Gs.isEdgeDeleted(ego, neighbor)) {
 
                     // delete the edge
@@ -203,7 +204,6 @@ void startOptiAnon(Graph & G, double budget_percentage = -1) {
 
                     // undo deletion
                     Gs.unDeleteEdge(ego, neighbor, G);
-                    uniqueness = Gs.getUniqueness(G);
                     
                 }
             }
@@ -230,6 +230,6 @@ void startOptiAnon(Graph & G, double budget_percentage = -1) {
 	cerr << "Iterations, evaluations and global best value: ";
 	clog << its << '\t' << Gs.getEvals() << '\t' << globalBestUniqueness << endl;
 	
-} // void startOptiAnon
+} // void greedySearch
 
 } // namespace teexgraph
