@@ -15,27 +15,31 @@
 #include <utility>
 namespace teexgraph {
 
-struct EP {
-  	std::vector<std::pair<int, int>> states;
-    std::map<std::pair<int, int>, int> stateCount;  	
-  	std::vector<bool> unique;
-  	int uniqueNodes;	
-  	
-  	EP(const int n) {
-		states.reserve(n);
-		unique.reserve(n);
-		uniqueNodes = 0;
-	} // EP constructor
+class GraphState {
 
+	public: 
+		GraphState(const int);
+		int getUniqueness(Graph & G);							// get quality of current solution
+		void deleteEdge(int &, int &, Graph & G);				// do move
+		void unDeleteEdge(int &, int &, Graph & G);				// undo move
+		bool isEdgeDeleted(int &, int &);						// check if a move has been done
+		long getEvals();										// get number of evals
+		
+	private:
+		int recomputeUniqueness(Graph &, int, int);				// should be done after each move
+		std::pair<int,int> computeEgoState(const int, Graph &);	// used in recomputation
+				
+		std::vector< std::unordered_set<int> > deletedEdges;	// record of moves done
+	  	std::vector<std::pair<int, int>> states;				// internal state of each node
+		std::map<std::pair<int, int>, int> stateCount;  		// number of occurences of each state
+		std::vector<bool> unique;								// could be local, but might be handy later for search
+		
+		int uniqueNodes;										// quality of current solution	
+		long evals;												// how many node state computations done?
 };
 
-void 				startOptiAnon(Graph &, const double);
-std::pair<int,int> 	egoState(const int, Graph &,std::vector< std::unordered_set<int> > &);
-int 				uniqueNodes(
-						Graph &, 
-						std::vector< std::unordered_set<int> > &, 
-						EP &, 
-						std::vector<std::pair<int, int>> &, 
-						int, int);
+
+void startOptiAnon(Graph &, const double);
+
 }
 

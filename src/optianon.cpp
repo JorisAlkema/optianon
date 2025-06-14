@@ -12,10 +12,10 @@ using namespace std;
 namespace teexgraph {
 
 // compute the ego state of node i
-pair<int, int> egoState(const int i, Graph & G, vector< unordered_set<int> > & deletedEdges) {
+pair<int, int> GraphState::computeEgoState(const int i, Graph & G) {
 
     pair<int, int> egostate;
-    const auto& neighbors_i = G.neighbors(i); // Cache the neighbors of i
+    const auto& neighbors_i = G.neighbors(i); // cache the neighbors of i
     egostate.first = neighbors_i.size() + 1 - deletedEdges[i].size();
     egostate.second = 0;
 
@@ -40,15 +40,41 @@ pair<int, int> egoState(const int i, Graph & G, vector< unordered_set<int> > & d
             }
         }
     }
-
+	
+	evals++;
     return egostate;
-}
+} // computeEgoState
 
+GraphState::GraphState(const int n) {
+	states.reserve(n);
+	unique.reserve(n);
+	deletedEdges.resize(n); // must be resize() rather than reserve due to type
+	uniqueNodes = -1;
+	evals = 0;
+} // graphState constructor
 
-int uniqueNodes(Graph & G, vector< unordered_set<int> > & deletedEdges, EP & ep, int modifiedA = -1, int modifiedB = -1) {
+int GraphState::getUniqueness(Graph & G) {
+	if(uniqueNodes == -1) {
+	    recomputeUniqueness(G, -1, -1);
+	}
+	return uniqueNodes;
+} // getUniqueness
+
+void GraphState::deleteEdge(int & ego, int & neighbor, Graph & G) { 
+	deletedEdges[ego].insert(neighbor);
+    deletedEdges[neighbor].insert(ego);
+    recomputeUniqueness(G, neighbor, ego);
+} // deleteEdge
+
+void GraphState::unDeleteEdge(int & ego, int & neighbor, Graph & G) { 
+	deletedEdges[ego].erase(neighbor);
+	deletedEdges[neighbor].erase(ego);
+    recomputeUniqueness(G, neighbor, ego);
+} // unDeleteEdge
+
+int GraphState::recomputeUniqueness(Graph & G, int modifiedA = -1, int modifiedB = -1) {
 
     vector<bool> modifiedmask(G.nodes(Scope::FULL), false);
-    ep.stateCount.clear();
     
 	// fetch vicinity of modifiedA and modifiedB
 	if(modifiedA != -1) {
@@ -69,32 +95,43 @@ int uniqueNodes(Graph & G, vector< unordered_set<int> > & deletedEdges, EP & ep,
 		        modifiedmask[neighbor] = true;
 		    }
 		}
+		// TODO possible optimization: investigate if here instead iterating only over modified nodes, decreasing previous statecount, recomputing and increasing new stateCount, is faster?
+		stateCount.clear();		
 	    for (int i = 0; i < G.nodes(Scope::FULL); i++) {       	
 		    if(modifiedmask[i]) 
-		    	ep.states[i] = egoState(i, G, deletedEdges);
-		    ep.stateCount[ep.states[i]]++;    
+		    	states[i] = computeEgoState(i, G);
+		    stateCount[states[i]]++;    
 		}		
 	}
 	else {
+		stateCount.clear();	
 	    for (int i = 0; i < G.nodes(Scope::FULL); i++) {       	
-	    	ep.states[i] = egoState(i, G, deletedEdges);
-	        ep.stateCount[ep.states[i]]++;    
+	    	states[i] = computeEgoState(i, G);
+	        stateCount[states[i]]++;    
 	    }
     }
 
-    
-	// use stateCount to derive who is unique; could also store who we have per class and update that on the fly to prevent the loop here
-	ep.uniqueNodes = 0;
-	ep.unique.assign(G.nodes(Scope::FULL), 0);  
+	// use stateCount to derive who is unique; 
+	// TODO possible optimization: could also store who we have per class and update that on the fly to prevent the loop
+	uniqueNodes = 0;
+	unique.assign(G.nodes(Scope::FULL), 0);  
   	for(int i=0; i<G.nodes(Scope::FULL); i++) {		
-  		if(ep.stateCount[ep.states[i]] == 1) {
-  			ep.unique[i] = 1;
-  			ep.uniqueNodes++;
+  		if(stateCount[states[i]] == 1) {
+  			unique[i] = 1;
+  			uniqueNodes++;
   		} // if
   	} // for
   	
-  	return ep.uniqueNodes;
-}
+  	return uniqueNodes;
+} // recomputeUniqueness
+
+bool GraphState::isEdgeDeleted(int & ego, int & neighbor) {
+	return deletedEdges[ego].find(neighbor) != deletedEdges[ego].end();
+} // isEdgeDeleted
+
+long GraphState::getEvals() {
+	return evals;
+} // getEvals
 
 // optimize anonymity given an input graph G
 void startOptiAnon(Graph & G, double budget_percentage = -1) {
@@ -104,14 +141,14 @@ void startOptiAnon(Graph & G, double budget_percentage = -1) {
 	T.click();
 
 	// initialize relevant variables
-	std::vector<std::unordered_set<int>> deletedEdges(G.nodes(Scope::FULL));
-	EP ep(G.nodes(Scope::FULL));
+	GraphState Gs(G.nodes(Scope::FULL));
 
 	// get initial uniqueness
-	double uniqueness = uniqueNodes(G, deletedEdges, ep); 
+	double uniqueness = Gs.getUniqueness(G); 
 
 	// stopping criteria
-	int targetUniqueness = 0; // uniqueness / 10; // G.nodes(Scope::FULL) * 0.05;
+	int targetUniqueness = 0; 								// full anonymization
+	// int targetUniqueness = G.nodes(Scope::FULL) * 0.05;	// partial anonymization
 	int budget = (long)G.edges(Scope::FULL);
 	if(budget_percentage != -1) {
 		if(budget_percentage >= 1) 
@@ -126,7 +163,8 @@ void startOptiAnon(Graph & G, double budget_percentage = -1) {
 	  	<< "Self-edges: " << G.selfEdges(Scope::FULL) << '\n'
 	  	<< "Target uniqueness: " << targetUniqueness << '\n' 	  	
 	  	<< "Budget: " << budget << '\n' 	  		  	
-	  	<< "Starting uniqueness: " << uniqueness << " / " << (double)uniqueness / (double)G.nodes(Scope::FULL) << '\t' << endl;
+	  	<< "Starting uniqueness: " << uniqueness << " / " 
+	  	<< (double)uniqueness / (double)G.nodes(Scope::FULL) << '\t' << endl;
 	
 	T.click();	
 	
@@ -135,7 +173,7 @@ void startOptiAnon(Graph & G, double budget_percentage = -1) {
 	int globalBestUniqueness = uniqueness;	
 	
 	// this is BEST FIRST SEARCH
-	int its = 0, evals = 0, bestA = -1, bestB = -1;
+	int its = 0, bestA = -1, bestB = -1;
 	while(globalBestUniqueness > targetUniqueness && its < budget) { 
 		its++;
 		bestUniqueness = G.nodes(Scope::FULL)+1;	
@@ -146,17 +184,15 @@ void startOptiAnon(Graph & G, double budget_percentage = -1) {
             
             for (int j=0; j<(signed)neighbors_ego.size(); j++) {
             	int neighbor = G.neighbors(ego)[j];
-                if (ego < neighbor && deletedEdges[ego].find(neighbor) == deletedEdges[ego].end()) {
+                if (ego < neighbor && !Gs.isEdgeDeleted(ego, neighbor)) {
 
                     // delete the edge
-                    deletedEdges[ego].insert(neighbor);
-                    deletedEdges[neighbor].insert(ego);
+                    Gs.deleteEdge(ego, neighbor, G);
 
                     // compute new uniqueness
-                    int newUniqueness = uniqueNodes(G, deletedEdges, ep, ego, neighbor);
-                    evals++;                    
+                    int newUniqueness = Gs.getUniqueness(G);
                     
-                    // see if this solution is better than the current best, and update if needed
+                    // see if this solution is better than the current best, and update if so
                     if (newUniqueness < bestUniqueness) {
                         bestUniqueness = newUniqueness;
                         bestA = ego; 
@@ -166,20 +202,17 @@ void startOptiAnon(Graph & G, double budget_percentage = -1) {
                     }
 
                     // undo deletion
-                    deletedEdges[ego].erase(neighbor);
-                    deletedEdges[neighbor].erase(ego);
-                    uniqueness = uniqueNodes(G, deletedEdges, ep, ego, neighbor);
-                    evals++;                    
+                    Gs.unDeleteEdge(ego, neighbor, G);
+                    uniqueness = Gs.getUniqueness(G);
+                    
                 }
             }
 		} // for
-		deletedEdges[bestA].insert(bestB);
-		deletedEdges[bestB].insert(bestA);	
-		uniqueness = uniqueNodes(G, deletedEdges, ep);//, ego, neighbor);
-		evals++;
+		Gs.deleteEdge(bestA, bestB, G);
+		uniqueness = Gs.getUniqueness(G);
 	  	
-	  	// status update
-	  	clog << its << '\t' << evals << '\t' 
+	  	// status update to screen
+	  	clog << its << '\t' << Gs.getEvals() << '\t' 
 	  	//<< "edges left: " 
 	  	<< G.edges(Scope::FULL)-2*its << '\t'
 	  	//<< "uniqueness: " 
@@ -187,22 +220,15 @@ void startOptiAnon(Graph & G, double budget_percentage = -1) {
 	  	<< (double)globalBestUniqueness / (double)G.nodes(Scope::FULL) << '\t' 
 	  	<< endl;	
 	  	
-	  	// output line
-	  	cout <<	G.revMapNode(bestA) << '\t' << G.revMapNode(bestB) << '\t' << bestUniqueness << '\t' << globalBestUniqueness 
+	  	// output line listing edge that was deleted
+	  	cout <<	G.revMapNode(bestA) << '\t' << G.revMapNode(bestB) 
+	  		 << '\t' << bestUniqueness << '\t' << globalBestUniqueness 
 	  		 << '\t' << (double)globalBestUniqueness / (double)G.nodes(Scope::FULL) << endl;
-	  	
-	  	// print degree of unique nodes
-	  	/*
-	  	for(int i=0; i<(signed)ep.unique.size(); i++)
-	  		if(ep.unique[i])
-	  			cerr << i << " (" << G.neighbors(i).size() << ", " << deletedEdges[i].size() << ") ";
-	  	cerr << endl;
-	  	*/	  	
-	  	
+	  	  	
 	} // while
 	
 	cerr << "Iterations, evaluations and global best value: ";
-	clog << its << '\t' << evals << '\t' << globalBestUniqueness << endl;
+	clog << its << '\t' << Gs.getEvals() << '\t' << globalBestUniqueness << endl;
 	
 } // void startOptiAnon
 
