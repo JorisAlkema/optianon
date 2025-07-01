@@ -27,12 +27,13 @@ class GraphState {
 		void deleteEdge(int &, int &, Graph & G);				// do move
 		void unDeleteEdge(int &, int &, Graph & G);				// undo move
 		bool isEdgeDeleted(int &, int &);						// check if a move has been done
-		long getEvals();										// get number of evals
-		std::vector<std::pair<int, int>> get_states(){return states;}
+		const long getEvals();										// get number of evals
+		const long getNrDeleted(){return nrDeleted;};
+		const std::vector<std::pair<int, int>> get_states(){return states;};
+		const std::vector<bool> getUniqueVec(){return unique;};
 	private:
 		int recomputeUniqueness(Graph &, int, int);				// should be done after each move
 		std::pair<int,int> computeEgoState(const int, Graph &);	// used in recomputation
-				
 		std::vector< std::unordered_set<int> > deletedEdges;	// record of moves done
 	  	std::vector<std::pair<int, int>> states;				// internal state of each node
 		std::map<std::pair<int, int>, int> stateCount;  		// number of occurences of each state
@@ -40,6 +41,7 @@ class GraphState {
 		
 		int uniqueNodes;										// quality of current solution	
 		long evals;												// how many node state computations done?
+		long nrDeleted;										    // how many edges are deleted
 };
 
 }// namespace teexgraph

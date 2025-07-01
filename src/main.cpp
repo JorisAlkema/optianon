@@ -11,6 +11,49 @@ using namespace std;
 using namespace teexgraph;
 
 #include "anon_algs.h"
+#include "string.h"
+
+double budget = -1;
+bool fuzzy_anon = false;
+int phi = 0;
+bool fuzzy_perc = false;
+
+int recompute_gap = 1;
+
+// Input options
+// -b budget
+// -F fuzzy-anonymity
+// -phi set phi
+// -perc use phi as percentage
+void parse_input(const int argc, const char* argv[]){
+    for(int i =1; i < argc; i++){
+        // Which steps to perform
+        if(strcmp(argv[i], "-b")==0){
+            budget = atoi(argv[i+1]);
+            i += 1;
+        }
+        else if(strcmp(argv[i], "-F") == 0){
+            fuzzy_anon = true;
+        }
+        else if(strcmp(argv[i], "-phi") == 0){
+            phi = atoi(argv[i+1]);
+            i+= 1;
+        }
+        else if(strcmp(argv[i], "-perc") == 0){
+            fuzzy_perc = true;
+        }
+        else if(strcmp(argv[i], "-rc") == 0){
+            recompute_gap = atoi(argv[i+1]);
+            i += 1;
+        }
+    }
+    std::cout<<"Final settings: "<<std::endl;
+    std::cout<<"Budget: "<<budget<<std::endl;
+    std::cout<<"Fuzzy anon: "<<fuzzy_anon<<std::endl;
+    std::cout<<"Phi: "<<phi<<std::endl;
+    std::cout<<"Fuzzy perc: "<<fuzzy_perc<<std::endl;
+    std::cout<<"Recompute gap: "<<recompute_gap<<std::endl;
+}
 
 int main(const int argc, const char* argv[]) {
 
@@ -35,15 +78,14 @@ int main(const int argc, const char* argv[]) {
     T.click();
     
     if(argc >= 3) {
-    	double budget_perc = atof(argv[2]);
-    	greedySearch(G, budget_perc);
+        parse_input(argc, argv);
+        greedySearchRc(G, budget, recompute_gap);
     }
     else {
     	greedySearch(G, -1);
     }
 
 	T.click();
-
     //return 0;
     exit(2);
 }

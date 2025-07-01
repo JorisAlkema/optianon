@@ -2,15 +2,26 @@
 
 namespace teexgraph {
 
+struct EdgeUniqueness {
+    int nodeA;
+    int nodeB;
+    int uniqueness;
+    int tieBreaker; // e.g., edge weight or another metric
+
+    EdgeUniqueness(int a, int b, int u, int t)
+        : nodeA(a), nodeB(b), uniqueness(u), tieBreaker(t) {}
+    // Comparison: first by uniqueness, then by tieBreaker
+    bool operator>(const EdgeUniqueness& other) const {
+        if (uniqueness != other.uniqueness)
+            return uniqueness > other.uniqueness;
+        return tieBreaker < other.tieBreaker;
+    }
+};
+
 // optimize anonymity given an input graph G
 void greedySearch(Graph & G, double budget_percentage = -1) {
-
     float runtime = 0.0;
 	clock_t time_start = clock();
-
-	int max_diff = 1;
-	bool perc = true;
-    bool anon_fuzzy = true;
 
 	// initialize relevant variables
 	GraphState Gs(G.nodes(Scope::FULL));
@@ -19,8 +30,8 @@ void greedySearch(Graph & G, double budget_percentage = -1) {
 	double uniqueness = Gs.getUniqueness(G);
     double fuzzy_uniqueness;
 
-	FuzzyAnon Fuzzy = FuzzyAnon(&Gs, max_diff, perc);
-	if(max_diff > 0){
+	FuzzyAnon Fuzzy = FuzzyAnon(&Gs, phi, fuzzy_perc);
+	if(phi > 0){
 		fuzzy_uniqueness = Fuzzy.get_fuzzy_uniquenodes();
 	}
 
@@ -44,15 +55,17 @@ void greedySearch(Graph & G, double budget_percentage = -1) {
 	  	<< "Target uniqueness: " << targetUniqueness << '\n' 	  	
 	  	<< "Budget: " << budget << '\n' 	  		  	
 	  	<< "Starting uniqueness: " << uniqueness << " / " 
-	  	<< (double)uniqueness / (double)G.nodes(Scope::FULL) << ','
+	  	<< (double)uniqueness / (double)G.nodes(Scope::FULL) << '\n'
         << "Starting fuzzy uniqueness: " << fuzzy_uniqueness << " / " 
-	  	<< (double)fuzzy_uniqueness / (double)G.nodes(Scope::FULL) << ',' 
-        << runtime << endl;
-	clog <<"#its,#evals,#edges_left,#bestuniquenes,frac.best_uniquenes,global_best_uniqueness"
-         <<",#bestfuzzy_uniqueness,bestfuzzy_uniqueness,global_best_fuzzyuniquenes"<<endl;
-	cout<<"del,src,target"<< endl;
+	  	<< (double)fuzzy_uniqueness / (double)G.nodes(Scope::FULL) << '\n' 
+        << "Runtime: "<< runtime << endl;
+	clog <<"#its, #evals, #edges_left, "
+        << "#bestuniquenes, frac_best_uniquenes, #global_best_uniqueness, global_best_uniqueness, " 
+        << "#bestfuzzy_uniqueness, bestfuzzy_uniqueness, #global_best_fuzzyuniquenes, global_best_fuzzyuniquenes, "
+        << "runtime"<<endl;
+	cout<< "del, src, target"<< endl;
 	
-	// keep track of best
+	// keep track of bestanon_fuzzy
 	int bestUniqueness = uniqueness;	
 	int globalBestUniqueness = uniqueness;
     int bestFuzzyUniqueness = fuzzy_uniqueness;
@@ -60,13 +73,13 @@ void greedySearch(Graph & G, double budget_percentage = -1) {
 	
 	// this is GREEDY SEARCH
 	int its = 0, bestA = -1, bestB = -1;
+    std::map<std::pair<int, int>, int> edge_vals;
     // Continue while not targetUniqueness, and budget left
-	while(((!anon_fuzzy && globalBestUniqueness > targetUniqueness) || 
-    (anon_fuzzy && globalBestFuzzyUniqueness > targetUniqueness)) && its < budget) { 
+	while(((!fuzzy_perc && globalBestUniqueness > targetUniqueness) || 
+    (fuzzy_perc && globalBestFuzzyUniqueness > targetUniqueness)) && its < budget) { 
 		its++;
 		bestUniqueness = G.nodes(Scope::FULL)+1;	
-		bestFuzzyUniqueness = G.nodes(Scope::FULL)+1;	
-		
+		bestFuzzyUniqueness = G.nodes(Scope::FULL)+1;
 		// for each node, consider removing each of its neighbors, and compute the resulting uniqueness
 	  	for(int ego=0; ego<G.nodes(Scope::FULL); ego++) {		
             const auto& neighbors_ego = G.neighbors(ego);  // cache neighbors to avoid redundant lookups
@@ -81,15 +94,16 @@ void greedySearch(Graph & G, double budget_percentage = -1) {
                     // compute new uniqueness
                     int newUniqueness = Gs.getUniqueness(G);
                     int newFuzzyUniqueness;
-					if(max_diff > 0){
+					if(phi > 0){
 						Fuzzy.update_fuzzy_anon();
 						newFuzzyUniqueness = Fuzzy.get_fuzzy_uniquenodes();
+                        // Place solution in priority queue
 					}
-                    
+
                     // see if this solution is better than the current best, and update if so
-                    // Algorithm is fuzzy if max_diff > 0
-                    if ((max_diff <= 0 && newUniqueness < bestUniqueness) || 
-                        (max_diff>0 && newFuzzyUniqueness < bestFuzzyUniqueness)) {
+                    // Algorithm is fuzzy if phi > 0
+                    if ((phi <= 0 && newUniqueness < bestUniqueness) || 
+                        (phi>0 && newFuzzyUniqueness < bestFuzzyUniqueness)) {
                         bestA = ego; 
                         bestB = neighbor;
                     }
@@ -98,7 +112,7 @@ void greedySearch(Graph & G, double budget_percentage = -1) {
                         bestUniqueness = newUniqueness;
                         globalBestUniqueness = min(globalBestUniqueness, bestUniqueness);
                     }
-                    if(max_diff > 0 && newFuzzyUniqueness < bestFuzzyUniqueness){
+                    if(phi > 0 && newFuzzyUniqueness < bestFuzzyUniqueness){
                         bestFuzzyUniqueness = newFuzzyUniqueness;
                         globalBestFuzzyUniqueness = min(globalBestFuzzyUniqueness, bestFuzzyUniqueness);
                     }
@@ -112,21 +126,22 @@ void greedySearch(Graph & G, double budget_percentage = -1) {
 
 		Gs.deleteEdge(bestA, bestB, G);
 		uniqueness = Gs.getUniqueness(G);
-	  	if(max_diff > 0){
+	  	if(phi > 0){
 			Fuzzy.update_fuzzy_anon();
 			fuzzy_uniqueness = Fuzzy.get_fuzzy_uniquenodes();
 		}
 	
 	    runtime = (double)(clock() - (double)time_start)/CLOCKS_PER_SEC;
 	  	// status update to screen
-	  	clog << its << ',' << Gs.getEvals() << ',' 
+	  	clog << its << ',' << Gs.getEvals() << ", " 
 	  	//<< "edges left: " 
-	  	<< G.edges(Scope::FULL)-2*its << ','
+	  	<< G.edges(Scope::FULL)/2-its << ", "
 	  	//<< "uniqueness: " 
-	  	<< bestUniqueness << ',' << (double)bestUniqueness / (double)G.nodes(Scope::FULL) << ',' 
-        << globalBestUniqueness << ','
-        << fuzzy_uniqueness << ',' << (double)fuzzy_uniqueness / (double)G.nodes(Scope::FULL) << ','
-        << globalBestFuzzyUniqueness << ',' << runtime 
+	  	<< bestUniqueness << ", " << (double)bestUniqueness / (double)G.nodes(Scope::FULL) << ", " 
+        << globalBestUniqueness << ", " << (double)globalBestUniqueness / (double)G.nodes(Scope::FULL) <<", "
+        << fuzzy_uniqueness << ", " << (double)fuzzy_uniqueness / (double)G.nodes(Scope::FULL) << ", "
+        << globalBestFuzzyUniqueness<< ", " << (double)globalBestFuzzyUniqueness / (double)G.nodes(Scope::FULL)
+        << ", " << runtime 
         << endl;	
 	  	
 	  	// output line listing edge that was deleted
@@ -142,4 +157,142 @@ void greedySearch(Graph & G, double budget_percentage = -1) {
     Fuzzy.print_statistics();
 	
 } // void greedySearch
+
+
+void greedySearchRc(Graph & G, double budget_percentage = -1, const int recompute_gap=10) {
+    float runtime = 0.0;
+	clock_t time_start = clock();
+
+	// initialize relevant variables
+	GraphState Gs(G.nodes(Scope::FULL));
+
+	// get initial uniqueness
+	int uniqueness = Gs.getUniqueness(G);
+    int fuzzy_uniqueness = G.nodes(Scope::FULL);
+
+	FuzzyAnon Fuzzy = FuzzyAnon(&Gs, phi, fuzzy_perc);
+	if(phi > 0){
+		fuzzy_uniqueness = Fuzzy.get_fuzzy_uniquenodes();
+	}
+
+	// stopping criteria
+	int targetUniqueness = 0; 								// full anonymization
+	// int targetUniqueness = G.nodes(Scope::FULL) * 0.05;	// partial anonymization
+	
+	int budget = (long)G.edges(Scope::FULL);				
+	if(budget_percentage != -1) {
+		if(budget_percentage >= 1) 
+			budget = budget_percentage;						// fixed budget
+		else
+			budget *= budget_percentage/2;					// budget percentage 
+	}
+
+    // Determine unique nodes
+    auto uniqueVec = Gs.getUniqueVec();
+
+	runtime = (double)(clock() - (double)time_start)/CLOCKS_PER_SEC;
+	// starting info
+	cerr<< "Nodes: "	<< G.nodes(Scope::FULL) << '\n'
+	 	<< "Edges: " << G.edges(Scope::FULL)/2 << '\n'
+	  	<< "Self-edges: " << G.selfEdges(Scope::FULL) << '\n'
+	  	<< "Target uniqueness: " << targetUniqueness << '\n' 	  	
+	  	<< "Budget: " << budget << '\n' 	  		  	
+	  	<< "Starting uniqueness: " << uniqueness << " / " 
+	  	<< (double)uniqueness / (double)G.nodes(Scope::FULL) << '\n'
+        << "Starting fuzzy uniqueness: " << fuzzy_uniqueness << " / " 
+	  	<< (double)fuzzy_uniqueness / (double)G.nodes(Scope::FULL) << '\n' 
+        << "Runtime: "<< runtime << endl;
+	clog <<"#its, #evals, #edges_left, "
+        << "#bestuniquenes, frac_best_uniquenes, #global_best_uniqueness, global_best_uniqueness, " 
+        << "#bestfuzzy_uniqueness, bestfuzzy_uniqueness, #global_best_fuzzyuniquenes, global_best_fuzzyuniquenes, "
+        << "runtime"<<endl;
+	cout<< "del, src, target"<< endl;
+	
+    int globalBestUniqueness = uniqueness;
+    int globalBestFuzzyUniqueness = fuzzy_uniqueness;
+	bool unique1, unique2;
+	// this is GREEDY SEARCH
+	int its = 0, nr_delete = recompute_gap;
+    // Store edges and uniqueness each iteration
+    std::priority_queue<EdgeUniqueness, std::vector<EdgeUniqueness>, std::greater<EdgeUniqueness>> pq_edges;
+    // Continue while not targetUniqueness, and budget left
+	while(((!fuzzy_perc && uniqueness > targetUniqueness) || 
+    (fuzzy_perc && fuzzy_uniqueness > targetUniqueness)) && Gs.getNrDeleted() < budget) {
+        if(Gs.getNrDeleted() + recompute_gap >= budget){
+            nr_delete = budget - Gs.getNrDeleted();
+        }
+		its++;
+        pq_edges = {};
+        uniqueVec = Gs.getUniqueVec();
+		// for each node, consider removing each of its neighbors, and compute the resulting uniqueness
+	  	for(int ego=0; ego<G.nodes(Scope::FULL); ego++) {		
+            const auto& neighbors_ego = G.neighbors(ego);  // cache neighbors to avoid redundant lookups
+            unique1 = uniqueVec[ego];
+            for (int j=0; j<(signed)neighbors_ego.size(); j++) {
+            	int neighbor = neighbors_ego[j];
+                unique2 = uniqueVec[neighbor];
+                if (ego < neighbor && !Gs.isEdgeDeleted(ego, neighbor)) {
+
+                    // delete the edge
+                    Gs.deleteEdge(ego, neighbor, G);
+
+                    // compute new uniqueness
+                    int newUniqueness = Gs.getUniqueness(G);
+                    int sum_unique = unique1 + unique2;
+					if(phi > 0){
+						Fuzzy.update_fuzzy_anon();
+						int newFuzzy_uniqueness = Fuzzy.get_fuzzy_uniquenodes();
+                        // Place solution in priority queue
+                        pq_edges.emplace(ego, neighbor, newFuzzy_uniqueness, sum_unique); // TODO: Tiebreaker
+					}
+                    else{
+                        pq_edges.emplace(ego, neighbor, newUniqueness, sum_unique); // TODO: Tiebreaker
+                    }
+                    // undo deletion
+                    Gs.unDeleteEdge(ego, neighbor, G);
+                }
+            }
+		} // forruntime
+
+        // Delete edges
+        for(int i =0; i<nr_delete && !pq_edges.empty(); i++){
+            auto edge_val = pq_edges.top();
+            pq_edges.pop();
+    		Gs.deleteEdge(edge_val.nodeA, edge_val.nodeB, G);
+            // output line listing edge that was deleted
+	  	    cout <<	"del," <<edge_val.nodeA << ',' << edge_val.nodeB << endl;
+        }
+		
+        uniqueness = Gs.getUniqueness(G);
+	  	if(phi > 0){
+			Fuzzy.update_fuzzy_anon();
+			fuzzy_uniqueness = Fuzzy.get_fuzzy_uniquenodes();
+		}
+        globalBestFuzzyUniqueness = min(globalBestFuzzyUniqueness, fuzzy_uniqueness);
+        globalBestUniqueness = min(globalBestUniqueness, uniqueness);
+	
+	    runtime = (double)(clock() - (double)time_start)/CLOCKS_PER_SEC;
+	  	
+        // status update to screen
+	  	clog << its << ',' << Gs.getEvals() << ", " 
+	  	//<< "edges left: " 
+	  	<< G.edges(Scope::FULL)/2-Gs.getNrDeleted() << ", "
+        //uniqueness
+	  	<< uniqueness <<", "<< (double)uniqueness / (double)G.nodes(Scope::FULL) <<", "
+        << globalBestUniqueness << ", " << (double)globalBestUniqueness / (double)G.nodes(Scope::FULL)<<", "
+        << fuzzy_uniqueness << ", " << (double)fuzzy_uniqueness / (double)G.nodes(Scope::FULL) << ", "
+        << globalBestFuzzyUniqueness <<", "<< (double)globalBestFuzzyUniqueness / (double)G.nodes(Scope::FULL)
+        << ", " << runtime 
+        << endl;	
+	  	  	
+	} // while
+	
+	runtime = (double)(clock() - (double)time_start)/CLOCKS_PER_SEC;
+	cerr << "Iterations, evaluations and global best value: ";
+	clog << its << ',' << Gs.getEvals() << ',' << globalBestUniqueness 
+    << runtime << endl;
+    cerr << "Time fuzzy: ";
+    Fuzzy.print_statistics();
+} // void greedySearch
+
 }// namespace teexgraph

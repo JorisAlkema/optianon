@@ -51,6 +51,7 @@ GraphState::GraphState(const int n) {
 	deletedEdges.resize(n); // must be resize() rather than reserve due to type
 	uniqueNodes = -1;
 	evals = 0;
+	nrDeleted = 0;
 } // graphState constructor
 
 int GraphState::getUniqueness(Graph & G) {
@@ -63,6 +64,7 @@ int GraphState::getUniqueness(Graph & G) {
 void GraphState::deleteEdge(int & ego, int & neighbor, Graph & G) { 
 	deletedEdges[ego].insert(neighbor);
     deletedEdges[neighbor].insert(ego);
+	nrDeleted++;
     recomputeUniqueness(G, neighbor, ego);
 	// fuzzy update
 } // deleteEdge
@@ -70,6 +72,7 @@ void GraphState::deleteEdge(int & ego, int & neighbor, Graph & G) {
 void GraphState::unDeleteEdge(int & ego, int & neighbor, Graph & G) { 
 	deletedEdges[ego].erase(neighbor);
 	deletedEdges[neighbor].erase(ego);
+	nrDeleted--;
     recomputeUniqueness(G, neighbor, ego);
 	// fuzzy update
 } // unDeleteEdge
@@ -132,7 +135,7 @@ bool GraphState::isEdgeDeleted(int & ego, int & neighbor) {
 	return deletedEdges[ego].find(neighbor) != deletedEdges[ego].end();
 } // isEdgeDeleted
 
-long GraphState::getEvals() {
+const long GraphState::getEvals() {
 	return evals;
 } // getEvals
 

@@ -42,16 +42,17 @@ void FuzzyAnon::compute_fuzzy_anon(){
     // Ged matrix
     clock_t t1 = clock();
     for(size_t node1 = 0; node1 < ged_matrix.size(); node1++){
-        anon_node = 0;
+        anon_node = 1;
         node_val = states[node1].first + states[node1].second;
         for(size_t node2 = 0; node2 < ged_matrix.size(); node2++){
+            if(node1 == node2) continue;
             difference = ged_matrix[node1][node2];
             // Test for fuzzy equivalence: with and without perc.
             if((!perc && difference <= 1) || 
             (perc && difference <= diff_perc * node_val)){
                 anon_node++;
             }
-            if(anon_node >= 2) break;
+            if(anon_node >= k) break;
         }
         // Check if fuzzy anonymous
         if(anon_node < k){
