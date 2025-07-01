@@ -10,7 +10,7 @@
 using namespace std;
 using namespace teexgraph;
 
-#include "optianon.h"
+#include "anon_algs.h"
 
 int main(const int argc, const char* argv[]) {
 
@@ -29,7 +29,6 @@ int main(const int argc, const char* argv[]) {
     Graph G(100000);
     if(!G.loadUndirected(argv[1]))
         return 1;
-
     // detect weakly connected components
     G.computeWCC();
 

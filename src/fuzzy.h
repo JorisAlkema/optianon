@@ -1,0 +1,39 @@
+#pragma once
+
+#include<ctime>
+#include <teexgraph/BDGraph.h>
+#include <teexgraph/Timer.h>
+#include <cmath>
+#include "optianon.h"
+
+#define k 2
+
+class GraphState;
+
+namespace teexgraph {
+class FuzzyAnon{
+
+    private:
+        void computeGED();  // Compute GED
+        GraphState *Gs;     // Node states
+        std::vector< std::vector<int> > ged_matrix; // GED matrix based on GS.states
+        float runtime;      // Total runtime spent on fuzzy and updates
+        int max_diff;       // Maximum difference
+        bool perc;          // Fuzzy param: True, use perc. False, use distance
+        int unique_nodes;   // Nr. unique nodes
+
+    public:
+        // Compute fuzzy anon based on GS_.states with phi=max_idff_
+        FuzzyAnon(GraphState *Gs_, int max_diff_, const bool perc_) : Gs(Gs_), max_diff(max_diff_){
+            runtime = 0.0;
+            computeGED();
+            compute_fuzzy_anon();
+        };
+
+        void compute_fuzzy_anon();          // Computes fuzzy anonymity
+        void update_fuzzy_anon();           // Update based on new states in Gs
+        const int get_fuzzy_uniquenodes();  // Returns nr. fuzzy unique nodes
+        const void print_statistics();      // Print runtime
+};
+
+}// namespace teexgraph

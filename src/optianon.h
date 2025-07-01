@@ -13,6 +13,10 @@
 #include <unordered_set>
 #include <set>
 #include <utility>
+#include "fuzzy.h"
+#include <cmath>
+using namespace std;
+
 namespace teexgraph {
 
 class GraphState {
@@ -24,7 +28,7 @@ class GraphState {
 		void unDeleteEdge(int &, int &, Graph & G);				// undo move
 		bool isEdgeDeleted(int &, int &);						// check if a move has been done
 		long getEvals();										// get number of evals
-		
+		std::vector<std::pair<int, int>> get_states(){return states;}
 	private:
 		int recomputeUniqueness(Graph &, int, int);				// should be done after each move
 		std::pair<int,int> computeEgoState(const int, Graph &);	// used in recomputation
@@ -38,8 +42,5 @@ class GraphState {
 		long evals;												// how many node state computations done?
 };
 
-
-void greedySearch(Graph &, const double);
-
-}
+}// namespace teexgraph
 

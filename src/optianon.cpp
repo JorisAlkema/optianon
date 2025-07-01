@@ -55,7 +55,7 @@ GraphState::GraphState(const int n) {
 
 int GraphState::getUniqueness(Graph & G) {
 	if(uniqueNodes == -1) {
-	    recomputeUniqueness(G, -1, -1);
+		recomputeUniqueness(G, -1, -1);
 	}
 	return uniqueNodes;
 } // getUniqueness
@@ -64,18 +64,20 @@ void GraphState::deleteEdge(int & ego, int & neighbor, Graph & G) {
 	deletedEdges[ego].insert(neighbor);
     deletedEdges[neighbor].insert(ego);
     recomputeUniqueness(G, neighbor, ego);
+	// fuzzy update
 } // deleteEdge
 
 void GraphState::unDeleteEdge(int & ego, int & neighbor, Graph & G) { 
 	deletedEdges[ego].erase(neighbor);
 	deletedEdges[neighbor].erase(ego);
     recomputeUniqueness(G, neighbor, ego);
+	// fuzzy update
 } // unDeleteEdge
 
 int GraphState::recomputeUniqueness(Graph & G, int modifiedA = -1, int modifiedB = -1) {
 
     vector<bool> modifiedmask(G.nodes(Scope::FULL), false);
-    
+    // TODO: alter to also update fuzzy
 	// fetch vicinity of modifiedA and modifiedB
 	if(modifiedA != -1) {
 	 	modifiedmask[modifiedA] = true;
@@ -104,8 +106,9 @@ int GraphState::recomputeUniqueness(Graph & G, int modifiedA = -1, int modifiedB
 		}		
 	}
 	else {
+		states.resize(G.nodes(Scope::FULL));
 		stateCount.clear();	
-	    for (int i = 0; i < G.nodes(Scope::FULL); i++) {       	
+	    for (int i = 0; i < G.nodes(Scope::FULL); i++) { 
 	    	states[i] = computeEgoState(i, G);
 	        stateCount[states[i]]++;    
 	    }
@@ -132,104 +135,5 @@ bool GraphState::isEdgeDeleted(int & ego, int & neighbor) {
 long GraphState::getEvals() {
 	return evals;
 } // getEvals
-
-// optimize anonymity given an input graph G
-void greedySearch(Graph & G, double budget_percentage = -1) {
-
-	// initialize a timer that you can click() to see progressed time
-	Timer T;
-	T.click();
-
-	// initialize relevant variables
-	GraphState Gs(G.nodes(Scope::FULL));
-
-	// get initial uniqueness
-	double uniqueness = Gs.getUniqueness(G); 
-
-	// stopping criteria
-	int targetUniqueness = 0; 								// full anonymization
-	// int targetUniqueness = G.nodes(Scope::FULL) * 0.05;	// partial anonymization
-	
-	int budget = (long)G.edges(Scope::FULL);				
-	if(budget_percentage != -1) {
-		if(budget_percentage >= 1) 
-			budget = budget_percentage;						// fixed budget
-		else
-			budget *= budget_percentage/2;					// budget percentage 
-	}
-	
-	// starting info
-	cerr << "Nodes: "	<< G.nodes(Scope::FULL) << '\n'
-	 	<< "Edges: " << G.edges(Scope::FULL)/2 << '\n'
-	  	<< "Self-edges: " << G.selfEdges(Scope::FULL) << '\n'
-	  	<< "Target uniqueness: " << targetUniqueness << '\n' 	  	
-	  	<< "Budget: " << budget << '\n' 	  		  	
-	  	<< "Starting uniqueness: " << uniqueness << " / " 
-	  	<< (double)uniqueness / (double)G.nodes(Scope::FULL) << '\t' << endl;
-	
-	T.click();	
-	
-	// keep track of best
-	int bestUniqueness = uniqueness;	
-	int globalBestUniqueness = uniqueness;	
-	
-	// this is GREEDY SEARCH
-	int its = 0, bestA = -1, bestB = -1;
-	while(globalBestUniqueness > targetUniqueness && its < budget) { 
-		its++;
-		bestUniqueness = G.nodes(Scope::FULL)+1;	
-		
-		// for each node, consider removing each of its neighbors, and compute the resulting uniqueness
-	  	for(int ego=0; ego<G.nodes(Scope::FULL); ego++) {		
-            const auto& neighbors_ego = G.neighbors(ego);  // cache neighbors to avoid redundant lookups
-            
-            for (int j=0; j<(signed)neighbors_ego.size(); j++) {
-            	int neighbor = neighbors_ego[j];
-                if (ego < neighbor && !Gs.isEdgeDeleted(ego, neighbor)) {
-
-                    // delete the edge
-                    Gs.deleteEdge(ego, neighbor, G);
-
-                    // compute new uniqueness
-                    int newUniqueness = Gs.getUniqueness(G);
-                    
-                    // see if this solution is better than the current best, and update if so
-                    if (newUniqueness < bestUniqueness) {
-                        bestUniqueness = newUniqueness;
-                        bestA = ego; 
-                        bestB = neighbor;
-                        if(bestUniqueness < globalBestUniqueness)
-                        	globalBestUniqueness = bestUniqueness;
-                    }
-
-                    // undo deletion
-                    Gs.unDeleteEdge(ego, neighbor, G);
-                    
-                }
-            }
-		} // for
-		Gs.deleteEdge(bestA, bestB, G);
-		uniqueness = Gs.getUniqueness(G);
-	  	
-	  	// status update to screen
-	  	clog << its << '\t' << Gs.getEvals() << '\t' 
-	  	//<< "edges left: " 
-	  	<< G.edges(Scope::FULL)-2*its << '\t'
-	  	//<< "uniqueness: " 
-	  	<< bestUniqueness << '\t' << globalBestUniqueness << '\t'
-	  	<< (double)globalBestUniqueness / (double)G.nodes(Scope::FULL) << '\t' 
-	  	<< endl;	
-	  	
-	  	// output line listing edge that was deleted
-	  	cout <<	G.revMapNode(bestA) << '\t' << G.revMapNode(bestB) 
-	  		 << '\t' << bestUniqueness << '\t' << globalBestUniqueness 
-	  		 << '\t' << (double)globalBestUniqueness / (double)G.nodes(Scope::FULL) << endl;
-	  	  	
-	} // while
-	
-	cerr << "Iterations, evaluations and global best value: ";
-	clog << its << '\t' << Gs.getEvals() << '\t' << globalBestUniqueness << endl;
-	
-} // void greedySearch
 
 } // namespace teexgraph
