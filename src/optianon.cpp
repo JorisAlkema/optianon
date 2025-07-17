@@ -127,7 +127,6 @@ int GraphState::recomputeUniqueness(Graph & G, int modifiedA = -1, int modifiedB
   			uniqueNodes++;
   		} // if
   	} // for
-  	
   	return uniqueNodes;
 } // recomputeUniqueness
 
@@ -138,5 +137,13 @@ bool GraphState::isEdgeDeleted(int & ego, int & neighbor) {
 const long GraphState::getEvals() {
 	return evals;
 } // getEvals
+
+const void GraphState::print_states(){
+	std::cout<<"States: ";
+	for(auto it : stateCount){
+		std::cout<<"["<<it.first.first<<", "<<it.first.second<<", "<< it.second<<"], ";
+	}
+	std::cout<<std::endl;
+}
 
 } // namespace teexgraph

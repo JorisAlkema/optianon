@@ -31,6 +31,7 @@ class GraphState {
 		const long getNrDeleted(){return nrDeleted;};
 		const std::vector<std::pair<int, int>> get_states(){return states;};
 		const std::vector<bool> getUniqueVec(){return unique;};
+		const void print_states();
 	private:
 		int recomputeUniqueness(Graph &, int, int);				// should be done after each move
 		std::pair<int,int> computeEgoState(const int, Graph &);	// used in recomputation
