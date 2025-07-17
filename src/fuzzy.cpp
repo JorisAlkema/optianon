@@ -32,18 +32,20 @@ void FuzzyAnon::compute_fuzzy_anon(){
     std::vector<int> row;
     auto states = Gs->get_states();
     int anon_node, node_val, difference;
-    float diff_perc;
+    float diff_perc = 0;
+    uniqueVec = {};
     unique_nodes = 0;
 
     if(perc){
         diff_perc = max_diff / float(100);
     }
-    max_diff = 1;
     // Ged matrix
     clock_t t1 = clock();
     for(size_t node1 = 0; node1 < ged_matrix.size(); node1++){
+        // Start: k=1
         anon_node = 1;
         node_val = states[node1].first + states[node1].second;
+        // Check for equivalent nodes
         for(size_t node2 = 0; node2 < ged_matrix.size(); node2++){
             if(node1 == node2) continue;
             difference = ged_matrix[node1][node2];
@@ -57,6 +59,10 @@ void FuzzyAnon::compute_fuzzy_anon(){
         // Check if fuzzy anonymous
         if(anon_node < k){
             unique_nodes++;
+            uniqueVec.push_back(true);
+        }
+        else{
+            uniqueVec.push_back(false);
         }
     }
     runtime += ((double)(clock() - (double)t1))/CLOCKS_PER_SEC;
@@ -69,6 +75,10 @@ void FuzzyAnon::update_fuzzy_anon(){
 
 const int FuzzyAnon::get_fuzzy_uniquenodes(){
     return unique_nodes;
+}
+
+const std::vector<bool> FuzzyAnon::get_uniqueVec(){
+    return uniqueVec;
 }
 
 const void FuzzyAnon::print_statistics(){

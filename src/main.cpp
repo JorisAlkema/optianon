@@ -19,6 +19,7 @@ int phi = 0;
 bool fuzzy_perc = false;
 
 int recompute_gap = 1;
+int recompute_times = 0;
 
 // Input options
 // -b budget
@@ -46,6 +47,10 @@ void parse_input(const int argc, const char* argv[]){
             recompute_gap = atoi(argv[i+1]);
             i += 1;
         }
+        else if(strcmp(argv[i], "-rct") == 0){
+            recompute_times = atoi(argv[i+1]);
+            i += 1;
+        }
     }
     std::cout<<"Final settings: "<<std::endl;
     std::cout<<"Budget: "<<budget<<std::endl;
@@ -53,6 +58,7 @@ void parse_input(const int argc, const char* argv[]){
     std::cout<<"Phi: "<<phi<<std::endl;
     std::cout<<"Fuzzy perc: "<<fuzzy_perc<<std::endl;
     std::cout<<"Recompute gap: "<<recompute_gap<<std::endl;
+    std::cout<<"recompute_times: "<<recompute_times<<std::endl;
 }
 
 int main(const int argc, const char* argv[]) {
@@ -73,16 +79,19 @@ int main(const int argc, const char* argv[]) {
     if(!G.loadUndirected(argv[1]))
         return 1;
     // detect weakly connected components
-    G.computeWCC();
+    //G.computeWCC();
 
     T.click();
     
     if(argc >= 3) {
         parse_input(argc, argv);
-        greedySearchRc(G, budget, recompute_gap);
+        if(budget != -1) budget = (float)1/budget * (long)G.edges(Scope::FULL) / 2;
+        if(recompute_times > 0 && budget != 1) recompute_gap = (float)budget / recompute_times;
+        if(recompute_times > 0) recompute_gap = ((long)G.edges(Scope::FULL) / 2) / recompute_times;
+        greedySearch(G, budget, recompute_gap);
     }
     else {
-    	greedySearch(G, -1);
+    	greedySearch(G, -1, -1);
     }
 
 	T.click();

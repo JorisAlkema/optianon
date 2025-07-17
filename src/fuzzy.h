@@ -21,11 +21,13 @@ class FuzzyAnon{
         int max_diff;       // Maximum difference
         bool perc;          // Fuzzy param: True, use perc. False, use distance
         int unique_nodes;   // Nr. unique nodes
+        std::vector<bool> uniqueVec;
 
     public:
         // Compute fuzzy anon based on GS_.states with phi=max_idff_
         FuzzyAnon(GraphState *Gs_, int max_diff_, const bool perc_) : Gs(Gs_), max_diff(max_diff_){
             runtime = 0.0;
+            uniqueVec = {};
             computeGED();
             compute_fuzzy_anon();
         };
@@ -33,6 +35,8 @@ class FuzzyAnon{
         void compute_fuzzy_anon();          // Computes fuzzy anonymity
         void update_fuzzy_anon();           // Update based on new states in Gs
         const int get_fuzzy_uniquenodes();  // Returns nr. fuzzy unique nodes
+        const std::vector<bool> get_uniqueVec(); // Returns vector indicating 
+                                            // whether node i is unique
         const void print_statistics();      // Print runtime
 };
 
