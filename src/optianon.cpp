@@ -33,8 +33,9 @@ pair<int, int> GraphState::computeEgoState(const int i, Graph & G) {
             const auto& neighbors_j = G.neighbors(neighbor); 
             for (const auto& neighbor_j : neighbors_j) {
                 if (!deletedEdges[neighbor].count(neighbor_j)) {
-                    if (egomask[neighbor_j]) {
-                        egostate.second += 1;
+					// Count edge between neighbors in one direction
+                    if (egomask[neighbor_j] && neighbor < neighbor_j) {
+                        egostate.second++;
                     }
                 }
             }

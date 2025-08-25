@@ -46,7 +46,6 @@ void greedySearch(Graph & G, double budget_percentage = -1, const int recompute_
 		else
 			budget *= budget_percentage/2;					// budget percentage 
 	}
-    std::cout<<"BUDGET: "<<budget<<std::endl;
     // Determine unique nodes
     std::vector<bool> uniqueVec;
 	if(phi > 0) uniqueVec = Fuzzy.get_uniqueVec();
@@ -57,8 +56,11 @@ void greedySearch(Graph & G, double budget_percentage = -1, const int recompute_
 	cout<< "Nodes: "	<< G.nodes(Scope::FULL) << '\n'
 	 	<< "Edges: " << G.edges(Scope::FULL)/2 << '\n'
 	  	<< "Self-edges: " << G.selfEdges(Scope::FULL) << '\n'
-	  	<< "Target uniqueness: " << targetUniqueness << '\n' 	  	
+	  	<< "Target uniqueness: " << targetUniqueness << '\n'
+		<< "Phi: "<< phi <<'\n'
+		<< "Perc. phi: "<< fuzzy_perc << '\n'
 	  	<< "Budget: " << budget << '\n' 	  		  	
+	  	<< "Recompute gap: " << recompute_gap << '\n' 	  		  	
 	  	<< "Starting uniqueness: " << uniqueness << " / " 
 	  	<< (double)uniqueness / (double)G.nodes(Scope::FULL) << '\n'
         << "Starting fuzzy uniqueness: " << fuzzy_uniqueness << " / " 
@@ -81,10 +83,6 @@ void greedySearch(Graph & G, double budget_percentage = -1, const int recompute_
     // Continue while not targetUniqueness, and budget left
 	while(((!fuzzy_anon && uniqueness > targetUniqueness) || 
     (fuzzy_anon && fuzzy_uniqueness > targetUniqueness)) && Gs.getNrDeleted() < budget) {
-		if((uniqueness < LOW_UNIQUENESS) ||
-		(fuzzy_anon && fuzzy_uniqueness < LOW_UNIQUENESS)){
-			nr_delete = 1;
-		}
 		if(Gs.getNrDeleted() + nr_delete > budget){
             nr_delete = budget - Gs.getNrDeleted();
         }
@@ -111,6 +109,7 @@ void greedySearch(Graph & G, double budget_percentage = -1, const int recompute_
                     // compute new uniqueness
                     int newUniqueness = Gs.getUniqueness(G);
                     int sum_unique = unique1 + unique2;
+
 					if(phi > 0){
 						Fuzzy.update_fuzzy_anon();
 						int newFuzzy_uniqueness = Fuzzy.get_fuzzy_uniquenodes();
@@ -133,6 +132,7 @@ void greedySearch(Graph & G, double budget_percentage = -1, const int recompute_
   			Gs.deleteEdge(edge_val.nodeA, edge_val.nodeB, G);
           	// output line listing edge that was deleted
   	    	cout <<	"del, " <<edge_val.nodeA << ", " << edge_val.nodeB << ": "<< edge_val.uniqueness<< ", "<< edge_val.sumUniqueEdge<<endl;;
+			if(edge_val.uniqueness == 0) break;
 		}
 		
         uniqueness = Gs.getUniqueness(G);
@@ -157,7 +157,7 @@ void greedySearch(Graph & G, double budget_percentage = -1, const int recompute_
         << globalBestFuzzyUniqueness <<", "<< (double)globalBestFuzzyUniqueness / (double)G.nodes(Scope::FULL)
         << ", " << runtime 
         << endl;
-		//Gs.print_states();
+		Gs.print_states();
 	  	  	
 	} // while
 	
