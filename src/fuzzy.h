@@ -25,9 +25,11 @@ class FuzzyAnon{
 
     public:
         // Compute fuzzy anon based on GS_.states with phi=max_idff_
-        FuzzyAnon(GraphState *Gs_, int max_diff_, const bool perc_) : Gs(Gs_), max_diff(max_diff_){
+        FuzzyAnon(GraphState *Gs_, int max_diff_, const bool perc_) : Gs(Gs_){
             runtime = 0.0;
             uniqueVec = {};
+            max_diff = max_diff_;
+            perc = perc_;
             computeGED();
             compute_fuzzy_anon();
         };
