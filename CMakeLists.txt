@@ -8,6 +8,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 # Options
 option(OPT_USE_OPENMP "Enable OpenMP (if available)" ON)
+option(OPT_AVX2       "Enable AVX2 path for bitset intersections" OFF)
 
 # OpenMP (optional)
 if(OPT_USE_OPENMP)
@@ -24,8 +25,18 @@ target_link_libraries(optianon PRIVATE OpenMP::OpenMP_CXX)
 target_compile_options(optianon PRIVATE -O3 -Wall -pedantic)
 #target_compile_options(optianon PRIVATE -g -pg)
 
-add_subdirectory(libs/teexgraph EXCLUDE_FROM_ALL)
+if (OPT_AVX2)
+  target_compile_definitions(optianon PRIVATE OPT_AVX2=1)
+  if (CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(optianon PRIVATE -mavx2 -mpopcnt)
+  endif()
+else()
+  if (CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(optianon PRIVATE -mpopcnt)
+  endif()
+endif()
 
-  target_link_libraries(optianon PRIVATE teexgraphlib)
+add_subdirectory(libs/teexgraph EXCLUDE_FROM_ALL)
+target_link_libraries(optianon PRIVATE teexgraphlib)
 
 
