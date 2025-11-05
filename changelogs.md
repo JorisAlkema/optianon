@@ -1,0 +1,1 @@
+perf(bitset): replace neighbor-neighbor nested loop with u64/AVX2 bitset intersection (compile-time switch).
