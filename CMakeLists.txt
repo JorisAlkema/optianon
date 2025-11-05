@@ -1,7 +1,18 @@
-#cmake_minimum_required(VERSION 3.10)
+cmake_minimum_required(VERSION 3.16)
 project(optianon LANGUAGES CXX)
 
-find_package(OpenMP)
+# C++ standard
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+# Options
+option(OPT_USE_OPENMP "Enable OpenMP (if available)" ON)
+
+# OpenMP (optional)
+if(OPT_USE_OPENMP)
+  find_package(OpenMP QUIET)
+endif()
 
 add_executable(optianon
   src/main.cpp
@@ -15,6 +26,6 @@ target_compile_options(optianon PRIVATE -O3 -Wall -pedantic)
 
 add_subdirectory(libs/teexgraph EXCLUDE_FROM_ALL)
 
-target_link_libraries(optianon PRIVATE teexgraphlib)
+  target_link_libraries(optianon PRIVATE teexgraphlib)
 
 
