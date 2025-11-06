@@ -40,6 +40,7 @@ static inline uint64_t intersect_popcnt_avx2(const uint64_t* a,
         sum += (uint64_t)__builtin_popcountll((uint64_t)_mm256_extract_epi64(vc, 2));
         sum += (uint64_t)__builtin_popcountll((uint64_t)_mm256_extract_epi64(vc, 3));
     }
+	//handle remaining words that don't fit into a full AVX2 register
     for (; i < n_words; ++i) {
         sum += (uint64_t)__builtin_popcountll(a[i] & b[i]);
     }
@@ -284,7 +285,7 @@ void greedySearch(Graph & G, double budget_percentage = -1) {
 	  	
 	  	// status update to screen
 	  	clog << its << '\t' << Gs.getEvals() << '\t' 
-	  	//<< "edges left: " 
+	  	<< "edges left: " 
 	  	<< G.edges(Scope::FULL)-2*its << '\t'
 	  	//<< "uniqueness: " 
 	  	<< bestUniqueness << '\t' << globalBestUniqueness << '\t'
