@@ -7,7 +7,7 @@
 #include "optianon.h"
 
 #define k 2
-
+#define DIFF_MAX_NORMALIZED 100
 class GraphState;
 
 namespace teexgraph {
@@ -39,6 +39,7 @@ class FuzzyAnon{
         const int get_fuzzy_uniquenodes();  // Returns nr. fuzzy unique nodes
         const std::vector<bool> get_uniqueVec(); // Returns vector indicating 
                                             // whether node i is unique
+        const void print_ged();  // Print the ged matrix
         const void print_statistics();      // Print runtime
 };
 

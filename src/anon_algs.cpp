@@ -28,7 +28,6 @@ void greedySearch(Graph & G, double budget_percentage = -1, const int recompute_
 	// get initial uniqueness
 	int uniqueness = Gs.getUniqueness(G);
     int fuzzy_uniqueness = G.nodes(Scope::FULL);
-
 	FuzzyAnon Fuzzy = FuzzyAnon(&Gs, phi, fuzzy_perc);
 	if(phi > 0){
 		fuzzy_uniqueness = Fuzzy.get_fuzzy_uniquenodes();
@@ -39,13 +38,13 @@ void greedySearch(Graph & G, double budget_percentage = -1, const int recompute_
 	int targetUniqueness = 0; 								// full anonymization
 	// int targetUniqueness = G.nodes(Scope::FULL) * 0.05;	// partial anonymization
 	
+	// Default: delete all edges
 	int budget = (long)G.edges(Scope::FULL) / 2;				
+	// Budget is given as percentage
 	if(budget_percentage != -1) {
-		if(budget_percentage >= 1) 
-			budget = budget_percentage;						// fixed budget
-		else
-			budget *= budget_percentage/2;					// budget percentage 
+		budget = budget_percentage;						// fixed budget
 	}
+
     // Determine unique nodes
     std::vector<bool> uniqueVec;
 	if(phi > 0) uniqueVec = Fuzzy.get_uniqueVec();
@@ -71,13 +70,17 @@ void greedySearch(Graph & G, double budget_percentage = -1, const int recompute_
         << "#bestfuzzy_uniqueness, bestfuzzy_uniqueness, #global_best_fuzzyuniquenes, global_best_fuzzyuniquenes, "
         << "runtime"<<endl;
 	cout<< "del, src, target"<< endl;
-	
     int globalBestUniqueness = uniqueness;
     int globalBestFuzzyUniqueness = fuzzy_uniqueness;
 	bool unique1, unique2;
+
+	if(print_states){
+		std::cout<<"Graph states: ";
+		Gs.print_states();
+	}
+
 	// this is GREEDY SEARCH
 	int its = 0, nr_delete = recompute_gap;
-
     // Store edges and uniqueness each iteration
     std::priority_queue<EdgeUniqueness, std::vector<EdgeUniqueness>, std::greater<EdgeUniqueness>> pq_edges;
     // Continue while not targetUniqueness, and budget left
@@ -157,16 +160,19 @@ void greedySearch(Graph & G, double budget_percentage = -1, const int recompute_
         << globalBestFuzzyUniqueness <<", "<< (double)globalBestFuzzyUniqueness / (double)G.nodes(Scope::FULL)
         << ", " << runtime 
         << endl;
-		Gs.print_states();
+		//Gs.print_states();
 	  	  	
 	} // while
-	
 	runtime = (double)(clock() - (double)time_start)/CLOCKS_PER_SEC;
 	cout << "Iterations, evaluations, global best value: ";
 	cout << its << ", " << Gs.getEvals() <<", " << globalBestUniqueness <<", "
 	<<globalBestFuzzyUniqueness << runtime << endl;
     cout << "Time fuzzy: ";
     Fuzzy.print_statistics();
+	if(print_states){
+		std::cout<<"Graph states: ";
+		Gs.print_states();
+	}
 } // void greedySearch
 
 }// namespace teexgraph

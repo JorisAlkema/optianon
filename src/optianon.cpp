@@ -16,7 +16,7 @@ pair<int, int> GraphState::computeEgoState(const int i, Graph & G) {
 
     pair<int, int> egostate;
     const auto& neighbors_i = G.neighbors(i); // cache the neighbors of i
-    egostate.first = neighbors_i.size() + 1 - deletedEdges[i].size();
+    egostate.first = neighbors_i.size() - deletedEdges[i].size();
     egostate.second = 0;
 
     vector<bool> egomask(G.nodes(Scope::FULL), false);
@@ -29,7 +29,7 @@ pair<int, int> GraphState::computeEgoState(const int i, Graph & G) {
 
     for (const auto& neighbor : neighbors_i) {
         if (egomask[neighbor]) {
-            egostate.second += 1;
+            //egostate.second += 1;
             const auto& neighbors_j = G.neighbors(neighbor); 
             for (const auto& neighbor_j : neighbors_j) {
                 if (!deletedEdges[neighbor].count(neighbor_j)) {

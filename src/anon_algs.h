@@ -8,6 +8,7 @@
 extern bool fuzzy_anon;
 extern int phi;
 extern bool fuzzy_perc;
+extern bool print_states;
 
 namespace teexgraph {
     

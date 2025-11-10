@@ -21,11 +21,16 @@ bool fuzzy_perc = false;
 int recompute_gap = 1;
 int recompute_times = 0;
 
+bool print_states = false;
+
 // Input options
 // -b budget
 // -F fuzzy-anonymity
 // -phi set phi
 // -perc use phi as percentage
+// -rc set recompute gap
+// -rct set recompute gap based on recompute times
+// -p print node states before and after execution algorithm
 void parse_input(const int argc, const char* argv[]){
     for(int i =1; i < argc; i++){
         // Which steps to perform
@@ -50,6 +55,9 @@ void parse_input(const int argc, const char* argv[]){
         else if(strcmp(argv[i], "-rct") == 0){
             recompute_times = atoi(argv[i+1]);
             i += 1;
+        }
+        else if(strcmp(argv[i], "-p") == 0){
+            print_states = true;
         }
     }
 }
@@ -78,16 +86,27 @@ int main(const int argc, const char* argv[]) {
     
     if(argc >= 3) {
         parse_input(argc, argv);
-        if(budget != -1) budget = ceil(((float)budget / 100) * (long)G.edges(Scope::FULL) / 2);
-        if(recompute_times > 0 && budget != 1) recompute_gap = ceil(std::max((long)1, (long)((float)budget / recompute_times)));
-        else if(recompute_times > 0) recompute_gap = ceil(std::max((long) 1, ((long)G.edges(Scope::FULL) / 2) / recompute_times));
-        greedySearch(G, budget, recompute_gap);
+        int budget_edges;
+        // Convert perc. budget to nr. edges to delete. All edges if no budget given
+        if(budget != -1) budget_edges = ceil(((float)budget / 100) * (long)G.edges(Scope::FULL) / 2);
+        // Include for fixed budget of edges. This does alter the input format.
+        //else if(budget != -1 && budget > 1) budget_edges = budget;
+        else budget_edges = (long)G.edges(Scope::FULL) / 2;
+
+        // If recompute times and budget are given: recompute gap = budget / recompute times
+        // Should be at least 0
+        if(recompute_times > 0){
+            recompute_gap = ceil(std::max((long)1, (long)((float)budget_edges / recompute_times)));
+        }
+        std::cout<<"Recompute gap: "<<recompute_gap<<" "<<recompute_times<<std::endl;
+        std::cout<<"Budget: "<<budget_edges<<std::endl;
+        greedySearch(G, budget_edges, recompute_gap);
     }
     else {
+        // No extra arguments given: do not parse input
     	greedySearch(G, -1, recompute_gap);
     }
 
 	T.click();
-    //return 0;
     exit(2);
 }
