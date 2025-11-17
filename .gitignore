@@ -1,3 +1,5 @@
+.vscode/
+
 # Prerequisites
 *.d
 
@@ -35,3 +37,4 @@
 build*/
 libs/teexgraph/
 
+.vscode/settings.json

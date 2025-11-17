@@ -6,6 +6,7 @@
 
 #include "optianon.h"
 #include <iostream>
+#include <algorithm>
 
 #include <cstdint>
 #include <cstddef>
@@ -64,14 +65,49 @@ using namespace std;
 
 namespace teexgraph {
 
-// compute the ego state of node i
-pair<int, int> GraphState::computeEgoState(const int i, Graph& G) {
-    pair<int, int> egostate{0, 0};
+// Helper: collect live common neighbors of u and v.
+int GraphState::collectCommonNeighbors(int u,
+                                       int v,
+                                       Graph &G,
+                                       std::vector<int> &out) {
+    out.clear();
 
-    //cache neighbors of i
+    const auto &nu = G.neighbors(u);
+    const auto &nv = G.neighbors(v);
+
+    // bump the mark token; if it overflows, reset the marks
+    if (++mark_token == 0) {
+        std::fill(mark.begin(), mark.end(), 0);
+        mark_token = 1;
+    }
+
+    // Mark live neighbors of u
+    for (int x : nu) {
+        if (x == v) continue;
+        if (deletedEdges[u].count(x)) continue; // skip deleted (u,x)
+        mark[x] = mark_token;
+    }
+
+    int cnt = 0;
+    // Collect live neighbors of v that were also neighbors of u
+    for (int y : nv) {
+        if (y == u || y == v) continue;
+        if (deletedEdges[v].count(y)) continue; // skip deleted (v,y)
+        if (mark[y] == mark_token) {
+            out.push_back(y);
+            ++cnt;
+        }
+    }
+
+    return cnt;
+} // collectCommonNeighbors
+
+// SLOW: Complete computation from the graph using bitsets/popcnt, used at initialization
+std::pair<int, int> GraphState::computeEgoStateSlow(const int i, Graph& G) {
+    std::pair<int, int> egostate{0, 0};
+
     const auto& neighbors_i = G.neighbors(i);
 
-    // Build an ego mask as 64-bit words: one bit per node, set for live neighbors of i.
     const int N = G.nodes(Scope::FULL);
     const size_t n_words = (static_cast<size_t>(N) + 63) / 64;
     std::vector<uint64_t> egomask_words(n_words, 0ull);
@@ -84,21 +120,14 @@ pair<int, int> GraphState::computeEgoState(const int i, Graph& G) {
         }
     }
 
-    //first component: 1 + live degree of i
     egostate.first = 1 + deg_live_i;
 
-    //start second component with edges from i to its live neighbors
-    egostate.second = deg_live_i;
-
-    //for each live neighbor u of i:
-    //build a temporary bitset row of u's current (undeleted) neighbors,
-    //then intersect with egomask_words to count neighbor-neighbor edges.
     std::vector<uint64_t> row(n_words, 0ull);
+    uint64_t nn_pair_count = 0;
     for (const auto& u : neighbors_i) {
         if (deletedEdges[i].count(u)) continue;
 
-        // zero the row
-        for (auto& w : row) w = 0ull;
+        std::fill(row.begin(), row.end(), 0ull);
 
         const auto& nu = G.neighbors(u);
         for (const auto& v : nu) {
@@ -107,23 +136,108 @@ pair<int, int> GraphState::computeEgoState(const int i, Graph& G) {
             }
         }
 
-        //each neighbor-neighbor edge is counted twice across u and v
-        egostate.second += static_cast<int>(intersect_popcnt_words(row.data(),
-                                                                   egomask_words.data(),
-                                                                   n_words));
+        nn_pair_count += intersect_popcnt_words(
+            egomask_words.data(), row.data(), n_words
+        );
     }
+
+    // nn_pair_count = 2 * T_i  → triangles_i = T_i
+    int triangles_i = static_cast<int>(nn_pair_count / 2);
+
+    // Represent as (1 + d_i, d_i + T_i)
+    egostate.second = deg_live_i + triangles_i;
 
     evals++;
     return egostate;
-} // computeEgoState
+}
 
-GraphState::GraphState(const int n) {
-	states.reserve(n);
-	unique.reserve(n);
-	deletedEdges.resize(n); // must be resize() rather than reserve due to type
-	uniqueNodes = -1;
-	evals = 0;
-} // graphState constructor
+
+// Recompute uniqueness after a move involving modifiedA and modifiedB
+int GraphState::recomputeUniqueness(Graph & G, int modifiedA, int modifiedB) {
+    const int N = G.nodes(Scope::FULL);
+
+    std::vector<bool> modifiedmask(N, false);
+
+    if (modifiedA != -1) {
+
+        modifiedmask[modifiedA] = true;
+        modifiedmask[modifiedB] = true;
+
+        const auto &neighborsA = G.neighbors(modifiedA);
+        const auto &neighborsB = G.neighbors(modifiedB);
+
+        for (const auto &neighbor : neighborsA) {
+            if (deletedEdges[modifiedA].find(neighbor) == deletedEdges[modifiedA].end()) {
+                modifiedmask[neighbor] = true;
+            }
+        }
+
+        for (const auto &neighbor : neighborsB) {
+            if (deletedEdges[modifiedB].find(neighbor) == deletedEdges[modifiedB].end()) {
+                modifiedmask[neighbor] = true;
+            }
+        }
+
+        stateCount.clear();
+
+        int changed = 0;
+        for (int i = 0; i < N; ++i) {
+            if (modifiedmask[i]) {
+                int d = deg_live[i];
+                int t = tri_live[i];              // T_i
+                states[i] = std::make_pair(1 + d, d + t);
+                ++changed;
+            }
+            stateCount[states[i]]++;
+        }
+        evals += changed;
+
+    } else {
+        // first time
+
+        stateCount.clear();
+
+        for (int i = 0; i < N; ++i) {
+            states[i] = computeEgoStateSlow(i, G);
+            stateCount[states[i]]++;
+        }
+
+        // state = (1 + deg_i, deg_i + T_i)
+        for (int i = 0; i < N; ++i) {
+            int d = states[i].first - 1;
+            deg_live[i] = d;
+            tri_live[i] = states[i].second - d;  // T_i
+        }
+    }
+
+    // uniqueness recomputation stays as-is
+    uniqueNodes = 0;
+    unique.assign(N, 0);
+    for (int i = 0; i < N; ++i) {
+        if (stateCount[states[i]] == 1) {
+            unique[i] = 1;
+            uniqueNodes++;
+        }
+    }
+
+    return uniqueNodes;
+}
+
+
+
+GraphState::GraphState(const int n)
+    : deletedEdges(n),
+      states(n),
+      unique(n),
+      deg_live(n, 0),
+      tri_live(n, 0),
+      mark(n, 0),
+      mark_token(1),
+      uniqueNodes(-1),
+      evals(0)
+{
+    // stateCount default-constructed
+}
 
 int GraphState::getUniqueness(Graph & G) {
 	if(uniqueNodes == -1) {
@@ -132,70 +246,58 @@ int GraphState::getUniqueness(Graph & G) {
 	return uniqueNodes;
 } // getUniqueness
 
-void GraphState::deleteEdge(int & ego, int & neighbor, Graph & G) { 
-	deletedEdges[ego].insert(neighbor);
-    deletedEdges[neighbor].insert(ego);
-    recomputeUniqueness(G, neighbor, ego);
-} // deleteEdge
+void GraphState::deleteEdge(int & ego, int & neighbor, Graph & G) {
+    // 1) Find live common neighbors of ego and neighbor *before* deletion
+    std::vector<int> common;
+    int c = collectCommonNeighbors(ego, neighbor, G, common);
 
-void GraphState::unDeleteEdge(int & ego, int & neighbor, Graph & G) { 
-	deletedEdges[ego].erase(neighbor);
-	deletedEdges[neighbor].erase(ego);
-    recomputeUniqueness(G, neighbor, ego);
-} // unDeleteEdge
+    // 2) Update degrees
+    deg_live[ego]--;
+    deg_live[neighbor]--;
 
-int GraphState::recomputeUniqueness(Graph & G, int modifiedA = -1, int modifiedB = -1) {
-
-    vector<bool> modifiedmask(G.nodes(Scope::FULL), false);
-    
-	// fetch vicinity of modifiedA and modifiedB
-	if(modifiedA != -1) {
-	 	modifiedmask[modifiedA] = true;
-	 	modifiedmask[modifiedB] = true;	 	
-
-		const auto& neighborsA = G.neighbors(modifiedA);
-		const auto& neighborsB = G.neighbors(modifiedB);
-
-		for (const auto& neighbor : neighborsA) {
-		    if (deletedEdges[modifiedA].find(neighbor) == deletedEdges[modifiedA].end())  {
-		    	modifiedmask[neighbor] = true;
-		    }
-		}
-
-		for (const auto& neighbor : neighborsB) {
-		    if (deletedEdges[modifiedB].find(neighbor) == deletedEdges[modifiedB].end()) {
-		        modifiedmask[neighbor] = true;
-		    }
-		}
-		// TODO possible optimization: investigate if here instead iterating only over modified nodes, decreasing previous statecount, recomputing and increasing new stateCount, is faster?
-		stateCount.clear();		
-	    for (int i = 0; i < G.nodes(Scope::FULL); i++) {       	
-		    if(modifiedmask[i]) 
-		    	states[i] = computeEgoState(i, G);
-		    stateCount[states[i]]++;    
-		}		
-	}
-	else {
-		stateCount.clear();	
-	    for (int i = 0; i < G.nodes(Scope::FULL); i++) {       	
-	    	states[i] = computeEgoState(i, G);
-	        stateCount[states[i]]++;    
-	    }
+    // 3) Update per-node triangle counts.
+    //    Each common neighbor w participates in triangle (ego, neighbor, w).
+    tri_live[ego]     -= c;
+    tri_live[neighbor]-= c;
+    for (int w : common) {
+        tri_live[w] -= 1;
     }
 
-	// use stateCount to derive who is unique; 
-	// TODO possible optimization: could also store who we have per class and update that on the fly to prevent the loop
-	uniqueNodes = 0;
-	unique.assign(G.nodes(Scope::FULL), 0);  
-  	for(int i=0; i<G.nodes(Scope::FULL); i++) {		
-  		if(stateCount[states[i]] == 1) {
-  			unique[i] = 1;
-  			uniqueNodes++;
-  		} // if
-  	} // for
-  	
-  	return uniqueNodes;
-} // recomputeUniqueness
+    // 4) Mark edge as deleted in the logical layer
+    deletedEdges[ego].insert(neighbor);
+    deletedEdges[neighbor].insert(ego);
+
+    // 5) Update uniqueness locally
+    recomputeUniqueness(G, neighbor, ego);
+}// deleteEdge
+
+
+void GraphState::unDeleteEdge(int & ego, int & neighbor, Graph & G) {
+    // Edge is currently logically deleted.
+
+    // 1) Find common neighbors for the graph *with this edge deleted*.
+    //    These are exactly the nodes that will form triangles once we restore (ego, neighbor).
+    std::vector<int> common;
+    int c = collectCommonNeighbors(ego, neighbor, G, common);
+
+    // 2) Update degrees
+    deg_live[ego]++;
+    deg_live[neighbor]++;
+
+    // 3) Update triangle counts
+    tri_live[ego]     += c;
+    tri_live[neighbor]+= c;
+    for (int w : common) {
+        tri_live[w] += 1;
+    }
+
+    // 4) Restore the edge
+    deletedEdges[ego].erase(neighbor);
+    deletedEdges[neighbor].erase(ego);
+
+    // 5) Update uniqueness locally
+    recomputeUniqueness(G, neighbor, ego);
+}
 
 bool GraphState::isEdgeDeleted(int & ego, int & neighbor) {
 	return deletedEdges[ego].find(neighbor) != deletedEdges[ego].end();
