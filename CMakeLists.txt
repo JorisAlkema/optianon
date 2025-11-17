@@ -29,3 +29,14 @@ add_subdirectory(libs/teexgraph EXCLUDE_FROM_ALL)
   target_link_libraries(optianon PRIVATE teexgraphlib)
 
 
+enable_testing()
+
+# test: optianon on calls.csv should reproduce baseline output
+add_test(
+  NAME calls_regression
+  COMMAND bash -c
+    "cd ${CMAKE_BINARY_DIR} && \
+     ./optianon ${CMAKE_SOURCE_DIR}/datasets/calls.csv \
+        | grep -v '^Time passed:' > calls_test.out && \
+     diff -u ${CMAKE_SOURCE_DIR}/tests/calls_baseline.out calls_test.out"
+)
