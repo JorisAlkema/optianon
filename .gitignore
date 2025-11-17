@@ -35,8 +35,6 @@
 
 # Build directory 
 build*/
-libs/teexgraph/
-libs/teexgraph/
 .vscode/settings.json
 Testing/Temporary/CTestCostData.txt
 Testing/Temporary/LastTest.log
