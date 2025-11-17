@@ -1,0 +1,3 @@
+[submodule "libs/teexgraph"]
+	path = libs/teexgraph
+	url = https://github.com/franktakes/teexgraph
