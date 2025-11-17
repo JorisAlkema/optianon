@@ -26,3 +26,5 @@ zouden we niet een tie breaker kunnen toevoegen die een node deletions prefered 
 het lijkt me dat ik experimenten moet doen om optimale budget gap te berekenen, dmv experimenten op real world data maar ook op syntetische data om te kijken wat de belangrijkste graafeigenschappen zijn
 
 v.02
+het is trager met AVX2???? wat>!>> ??? naja kijken we later naar
+wel dikke perf gain op u64
