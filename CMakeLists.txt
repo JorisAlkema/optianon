@@ -15,7 +15,7 @@ target_link_libraries(optianon PRIVATE OpenMP::OpenMP_CXX)
 target_compile_options(optianon PRIVATE -O3 -Wall -pedantic)
 #target_compile_options(optianon PRIVATE -g -pg)
 
-add_subdirectory(/home/rachel/Documenten/phd/code/teexgraph /home/rachel/Documenten/phd/code/teexgraph/build EXCLUDE_FROM_ALL)
+add_subdirectory(/home/rachel/Documenten/phd/code/optianon/teexgraph /home/rachel/Documenten/phd/code/optianon/teexgraph/build EXCLUDE_FROM_ALL)
 
 
 target_link_libraries(optianon PRIVATE teexgraphlib)

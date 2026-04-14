@@ -18,7 +18,7 @@ struct EdgeUniqueness {
     }
 };
 
-void greedySearch(Graph & G, double budget_percentage = -1, const int recompute_gap=1) {
+void greedySearch(Graph & G, double budget_input = -1, const int recompute_gap=1) {
     float runtime = 0.0;
 	clock_t time_start = clock();
 
@@ -36,13 +36,12 @@ void greedySearch(Graph & G, double budget_percentage = -1, const int recompute_
 
 	// stopping criteria
 	int targetUniqueness = 0; 								// full anonymization
-	// int targetUniqueness = G.nodes(Scope::FULL) * 0.05;	// partial anonymization
 	
 	// Default: delete all edges
 	int budget = (long)G.edges(Scope::FULL) / 2;				
 	// Budget is given as percentage
-	if(budget_percentage != -1) {
-		budget = budget_percentage;						// fixed budget
+	if(budget_input != -1) {
+		budget = budget_input;						// fixed budget
 	}
 
     // Determine unique nodes
@@ -99,7 +98,7 @@ void greedySearch(Graph & G, double budget_percentage = -1, const int recompute_
 	  	for(int ego=0; ego<G.nodes(Scope::FULL); ego++) {		
             const auto& neighbors_ego = G.neighbors(ego);  // cache neighbors to avoid redundant lookups
             unique1 = uniqueVec[ego];
-			// TODO: optional optimization; do not delete edges disconnecting a node
+			// Optional optimization; do not delete edges disconnecting a node
 			//if(neighbors_ego.size() == 1) continue;
             for (int j=0; j<(signed)neighbors_ego.size(); j++) {
             	int neighbor = neighbors_ego[j];
@@ -160,7 +159,6 @@ void greedySearch(Graph & G, double budget_percentage = -1, const int recompute_
         << globalBestFuzzyUniqueness <<", "<< (double)globalBestFuzzyUniqueness / (double)G.nodes(Scope::FULL)
         << ", " << runtime 
         << endl;
-		//Gs.print_states();
 	  	  	
 	} // while
 	runtime = (double)(clock() - (double)time_start)/CLOCKS_PER_SEC;

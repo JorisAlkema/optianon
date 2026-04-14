@@ -16,7 +16,7 @@ using namespace teexgraph;
 double budget = -1;
 bool fuzzy_anon = false;
 int phi = 0;
-bool fuzzy_perc = false;
+bool fuzzy_perc = true;
 
 int recompute_gap = 1;
 int recompute_times = 0;
@@ -38,15 +38,10 @@ void parse_input(const int argc, const char* argv[]){
             budget = atoi(argv[i+1]);
             i += 1;
         }
-        else if(strcmp(argv[i], "-F") == 0){
-            fuzzy_anon = true;
-        }
         else if(strcmp(argv[i], "-phi") == 0){
             phi = atoi(argv[i+1]);
+            fuzzy_anon = true;
             i+= 1;
-        }
-        else if(strcmp(argv[i], "-perc") == 0){
-            fuzzy_perc = true;
         }
         else if(strcmp(argv[i], "-rc") == 0){
             recompute_gap = atoi(argv[i+1]);
@@ -90,7 +85,6 @@ int main(const int argc, const char* argv[]) {
         // Convert perc. budget to nr. edges to delete. All edges if no budget given
         if(budget != -1) budget_edges = ceil(((float)budget / 100) * (long)G.edges(Scope::FULL) / 2);
         // Include for fixed budget of edges. This does alter the input format.
-        //else if(budget != -1 && budget > 1) budget_edges = budget;
         else budget_edges = (long)G.edges(Scope::FULL) / 2;
 
         // If recompute times and budget are given: recompute gap = budget / recompute times
@@ -98,7 +92,7 @@ int main(const int argc, const char* argv[]) {
         if(recompute_times > 0){
             recompute_gap = ceil(std::max((long)1, (long)((float)budget_edges / recompute_times)));
         }
-        std::cout<<"Recompute gap: "<<recompute_gap<<" "<<recompute_times<<std::endl;
+        std::cout<<"Recompute gap: "<<recompute_gap<<" edge deletions"<<std::endl;
         std::cout<<"Budget: "<<budget_edges<<std::endl;
         greedySearch(G, budget_edges, recompute_gap);
     }
@@ -108,5 +102,5 @@ int main(const int argc, const char* argv[]) {
     }
 
 	T.click();
-    exit(2);
+    return(0);
 }

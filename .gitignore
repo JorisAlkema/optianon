@@ -30,6 +30,12 @@
 *.exe
 *.out
 *.app
+.sh
 
 # Build directory 
 build*/
+
+# Output directory
+output
+scripts
+teexgraph

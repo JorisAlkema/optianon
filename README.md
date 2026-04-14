@@ -23,7 +23,15 @@ Clone the git repository and enter its directory.
 
 Here, ``NETWORKFILENAME`` is a (path to a) file containing an edge list of integer pairs representing the structure of the graph.
 
-Optionally, a parameter ``[BUDGET]`` indicating the allowed budget can be specified. If it is >= 1, it indicates the precise number of edge deletions, if it is < 1, the percentage of the total number of edges that is to be deleted. 
+### Optional Parameters
+
+| Flag | Argument | Default | Description |
+|------|----------|---------|-------------|
+| `-b` | `<budget>` | 100% | Deletion budget (percentage of edges) |
+| `-phi` | `<value>` | 0 | Uncertainty threshold for fuzzy anonymity |
+| `-rc` | `<gap>` | 1 | Recompute gap (evaluate after deleting N edges) |
+| `-rct` | `<times>` | \|E\| | Distribute recompute gap over N cycles |
+| `-p` | — | false | Print node states before and after anonymization |
 
 ## Output
 

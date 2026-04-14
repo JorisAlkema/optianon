@@ -119,7 +119,6 @@ int GraphState::recomputeUniqueness(Graph & G, int modifiedA = -1, int modifiedB
     }
 
 	// use stateCount to derive who is unique; 
-	// TODO possible optimization: could also store who we have per class and update that on the fly to prevent the loop
 	uniqueNodes = 0;
 	unique.assign(G.nodes(Scope::FULL), 0);  
   	for(int i=0; i<G.nodes(Scope::FULL); i++) {		

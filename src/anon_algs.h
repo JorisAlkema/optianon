@@ -12,6 +12,6 @@ extern bool print_states;
 
 namespace teexgraph {
     
-void greedySearch(Graph &G, const double budget_percentage, const int recompute_gap);
+void greedySearch(Graph &G, const double budget_input, const int recompute_gap);
 
 }// namespace teexgraph
