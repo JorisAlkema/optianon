@@ -19,7 +19,7 @@ Clone the git repository and enter its directory.
 
 ## Running & Input
 
-``./optianon NETWORKFILENAME [BUDGET]`` 
+``./optianon NETWORKFILENAME [args]`` 
 
 Here, ``NETWORKFILENAME`` is a (path to a) file containing an edge list of integer pairs representing the structure of the graph.
 
