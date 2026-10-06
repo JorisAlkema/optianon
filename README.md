@@ -36,7 +36,7 @@ archive branch. These are not paper-specific releases. See
 
 Requires Git, GNU Make, and a C++17 compiler with OpenMP support, such as GCC.
 Input graphs are loaded with [teexgraph](https://github.com/franktakes/teexgraph),
-[Frank Takes' C++ graph library](https://github.com/franktakes/teexgraph), included
+Frank Takes' C++ graph library, included
 as a Git submodule pinned to an upstream commit.
 
 ```bash
