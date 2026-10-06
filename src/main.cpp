@@ -1,50 +1,85 @@
-/*
- * optiAnon --- https://github.com/franktakes/optianon
- *
- * Anonymity Optimization
- */
+#include "algorithms.h"
 
-#include <teexgraph/Graph.h>
-#include <teexgraph/Timer.h>
+#include <chrono>
+#include <cstdint>
+#include <iostream>
+#include <stdexcept>
+#include <string>
 
-using namespace std;
-using namespace teexgraph;
+namespace optianon {
 
-#include "optianon.h"
+void printResult(const GraphState &graph,
+                 const Result &answer,
+                 double seconds) {
+    std::cout << "FINAL_STATS\t"
+              << answer.deleted_edges.size() << '\t'
+              << answer.uniqueness << '\t'
+              << seconds << '\n';
+    std::cout << "BEST_EDGE_SET";
+    for (EdgeId edge : answer.deleted_edges) {
+        const auto labels = graph.edgeLabels(edge);
+        std::cout << '\t' << labels.first << '|' << labels.second;
+    }
+    std::cout << '\n';
+}
 
-int main(const int argc, const char* argv[]) {
+}  // namespace optianon
 
-    // catch no input graph given in command line parameter
-    if(argc < 2) {
-        cerr << "Error: first argument should be the network filename." << endl;
+int main(int argc, char **argv) {
+    constexpr double default_budget_fraction = 0.05;
+    constexpr std::uint64_t default_seed = 1;
+
+    if (argc < 3 || argc > 5) {
+        std::cerr
+            << "usage: optianon_run "
+               "<greedy|fasttracking|class-targeted|lns|lns-ct|"
+               "multistart|multistart-ct|sana> <graph.csv> "
+               "[budget-fraction] [seed]\n";
         return 1;
     }
 
-    // timer object to measure loading and computation time
-    Timer T;
-    T.click();
+    try {
+        const std::string algorithm = argv[1];
+        optianon::GraphState graph = optianon::loadGraph(argv[2]);
+        const double budget_fraction = argc >= 4
+            ? std::stod(argv[3]) : default_budget_fraction;
+        if (!(budget_fraction >= 0.0 && budget_fraction <= 1.0)) {
+            throw std::invalid_argument("budget fraction must be in [0,1]");
+        }
+        const std::uint64_t seed = argc >= 5
+            ? static_cast<std::uint64_t>(std::stoull(argv[4])) : default_seed;
+        const std::size_t budget = static_cast<std::size_t>(
+            budget_fraction * static_cast<double>(graph.edgeCount()));
 
-    // create and load graph from file. pass an int >= nodecount
-    // to optimize memory usage or if you want to have a nodecount > 10M nodes
-    Graph G(100000);
-    if(!G.loadUndirected(argv[1]))
+        const auto started = std::chrono::steady_clock::now();
+        optianon::Result answer;
+
+        if (algorithm == "greedy") {
+            answer = optianon::greedy(graph, budget);
+        } else if (algorithm == "fasttracking") {
+            answer = optianon::fastTracking(graph, budget);
+        } else if (algorithm == "class-targeted") {
+            answer = optianon::classTargeted(graph, budget);
+        } else if (algorithm == "lns") {
+            answer = optianon::lns(graph, budget, false, seed);
+        } else if (algorithm == "lns-ct") {
+            answer = optianon::lns(graph, budget, true, seed);
+        } else if (algorithm == "multistart") {
+            answer = optianon::multistart(graph, budget, false);
+        } else if (algorithm == "multistart-ct") {
+            answer = optianon::multistart(graph, budget, true);
+        } else if (algorithm == "sana") {
+            answer = optianon::sana(graph, budget);
+        } else {
+            std::cerr << "unknown algorithm: " << algorithm << '\n';
+            return 1;
+        }
+
+        const double seconds = std::chrono::duration<double>(
+            std::chrono::steady_clock::now() - started).count();
+        optianon::printResult(graph, answer, seconds);
+    } catch (const std::exception &error) {
+        std::cerr << "error: " << error.what() << '\n';
         return 1;
-
-    // detect weakly connected components
-    G.computeWCC();
-
-    T.click();
-    
-    if(argc >= 3) {
-    	double budget_perc = atof(argv[2]);
-    	greedySearch(G, budget_perc);
     }
-    else {
-    	greedySearch(G, -1);
-    }
-
-	T.click();
-
-    //return 0;
-    exit(2);
 }

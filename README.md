@@ -1,45 +1,165 @@
-# OptiAnon - Anonymity Optimization
+# OptiAnon — Network Anonymization
 
-This software implements a measure for node anonymity in a simple graph, based on the number of nodes and edges in the ego network of that node. A node is anonymous if it is not at a unique position in the graph. It then provides code to traverse the search space of possible solutions to the network anonymization problem, in which the goal is to minimize uniquess given a particular budget of edge deletions. 
-OptiAnon builds on the [teexgraph](https://github.com/franktakes/teexgraph) software for manipulating the graph data, and is written in C++. It has been tested under Ubuntu 22.04.
+This repository contains algorithms to measure node anonymity and anonymize
+networks by deleting edges. A node is unique when no other node has the same
+structural signature. Anonymization aims to reduce the number of unique nodes
+while limiting the number of deleted edges.
 
-## Installation
+## Papers and code
 
-Clone the git repository and enter its directory.
+| Paper | Code |
+| --- | --- |
+| *Fast and Effective Search for Budgeted Network Anonymization* — Alkema, de Jong, Rietveld, Takes, forthcoming (2026) | [`paper/2026-fast-effective-search`](https://github.com/JorisAlkema/optianon/tree/paper/2026-fast-effective-search) |
+| [*Fuzzy k-anonymity in complex networks*](https://doi.org/10.1038/s41598-026-59941-6) — de Jong, van der Loo, Takes (2026) | [Fuzzy OptiAnon](https://github.com/JorisAlkema/optianon/tree/archive/fuzzy-anon) and [ANO-NET](reference/README.md) |
+| [*A Simulated Annealing Approach to Social Network Anonymization*](https://doi.org/10.1007/978-3-032-16645-6_18) — Arsene, de Jong, Takes, Latour (COMPLEX NETWORKS 2025; published 2026) | [Original SANA code](https://github.com/arsenedenisa/Simulated-Annealing-for-Network-Anonymization); [C++ implementation here](src/algorithms/sana.cpp) |
+| [*The anonymization problem in social networks*](https://arxiv.org/abs/2409.16163) — de Jong, van der Loo, Takes (2024 preprint; WAW 2026) | [ANO-NET](reference/README.md) |
+| [*A systematic comparison of measures for publishing k-anonymous social network data*](https://arxiv.org/abs/2407.02290) — de Jong, van der Loo, Takes (2024 preprint; revised 2025) | [ANO-NET](reference/README.md) |
 
-``git clone https://github.com/franktakes/teexgraph.git libs/teexgraph`` 
+ANO-NET is included as a pinned submodule; Fuzzy OptiAnon is preserved on an
+archive branch. These are not paper-specific releases. See
+[Citing this work](#citing-this-work) for citation instructions.
 
-``mkdir build``
+## What this code does
 
-``cd build``
+- Measure anonymity using degree, neighborhood counts, degree distributions,
+  and neighborhood structure.
+- Measure fuzzy anonymity and perform anonymity cascade with ANO-NET.
+- Anonymize networks using greedy search, fast tracking, large neighborhood
+  search, simulated annealing, and edge-selection heuristics.
 
-``cmake ..``
+| Program | Measures and algorithms | Instructions |
+| --- | --- | --- |
+| `optianon_run` | Degree and triangle-count signatures; greedy, fast tracking, class-targeted, LNS, multistart, and SANA | Below |
+| ANO-NET | Multiple anonymity measures, fuzzy evaluation, anonymity cascade, and heuristics including edge sampling and affected unique nodes | [Build and usage](reference/README.md) |
 
-``make``
+## Build
 
-## Running & Input
+Requires Git, GNU Make, and a C++17 compiler with OpenMP support, such as GCC.
+Input graphs are loaded with [teexgraph](https://github.com/franktakes/teexgraph),
+[Frank Takes' C++ graph library](https://github.com/franktakes/teexgraph), included
+as a Git submodule pinned to an upstream commit.
 
-``./optianon NETWORKFILENAME [BUDGET]`` 
+```bash
+git clone --recurse-submodules https://github.com/JorisAlkema/optianon.git
+cd optianon
+make
+```
 
-Here, ``NETWORKFILENAME`` is a (path to a) file containing an edge list of integer pairs representing the structure of the graph.
+For an existing checkout, initialize dependencies with
+`git submodule sync --recursive` followed by
+`git submodule update --init --recursive`.
 
-Optionally, a parameter ``[BUDGET]`` indicating the allowed budget can be specified. If it is >= 1, it indicates the precise number of edge deletions, if it is < 1, the percentage of the total number of edges that is to be deleted. 
+## Usage
 
-## Output
+```bash
+./optianon_run <algorithm> <graph-file> [budget-fraction] [seed]
+```
 
-The program writes 5 tab-separated columns to the standard output:
+| Algorithm | Command |
+| --- | --- |
+| Greedy | `greedy` |
+| Fast tracking | `fasttracking` |
+| Class-targeted | `class-targeted` |
+| Large neighborhood search | `lns`, `lns-ct` |
+| Multistart | `multistart`, `multistart-ct` |
+| Simulated annealing | `sana` |
 
-1. ID of the source of the edge deleted in this iteration
-2. ID of the target of the edge deleted in this iteration
-3. Quality of this solution in terms of number of unique nodes in this iteration
-4. Best solution found so far
-5. Best uniqueness percentage found so far (column 4 divided by the number of nodes)
+SANA is the simulated annealing method introduced by Arsene et al. in the paper
+listed above. The `sana` command runs the C++ implementation in this repository;
+the authors' original implementation is linked in the paper table.
 
-## Output validation
+The `-ct` variants use class-targeted search. Input is a whitespace-separated edge
+list of integer node labels, with each undirected edge listed once and no
+self-loops. Commas are not supported. Isolated nodes cannot be represented.
 
-In the ``scripts`` folder, a python3 script titled `compute_anonymity.py` can be found. It can be used to check the output of ``optianon`` by running:
+For example, save this as `graph.txt`:
 
-``python3 compute_anonymity.py NETWORKFILENAME [OPTIANONOUTPUT]``
+```text
+0 1
+1 2
+2 0
+2 3
+```
 
-Here, ``NETWORKFILENAME`` is again a (path to a) file containing an edge list of integer pairs representing the structure of the graph.
-Then, `[OPTIANONOUTPUT]` is the output of the `optianon` code, which you can create by piping the standard output of `optianon` to a file. If the latter parameter is omitted, only the uniqueness of the graph is given, otherwise it also gives the uniqueness of the graph after deleting the specified edges. 
+```bash
+./optianon_run fasttracking graph.txt 0.25
+```
+
+The budget is a fraction in `[0, 1]`, defaulting to `0.05`. The deletion limit is
+`floor(budget * number-of-edges)`. The optional seed defaults to `1` and controls
+`lns` and `lns-ct`; multistart and SANA use fixed internal seeds.
+
+Standard output contains two tab-separated lines:
+
+```text
+FINAL_STATS<TAB>deleted-edge-count<TAB>unique-node-count<TAB>search-seconds
+BEST_EDGE_SET<TAB>source|target<TAB>source|target...
+```
+
+Edges use the original input labels. Loading messages go to standard error.
+`optianon_run` uses exact degree and triangle-count signatures with `k = 2`.
+For other measures and fuzzy anonymity, use [ANO-NET](reference/README.md).
+
+Included datasets and their sources are listed in the [dataset manifest](datasets/MANIFEST.md).
+
+## Citing this work
+
+Cite the algorithms and methods used in your experiments. BibTeX entries are
+available below and in [references.bib](references.bib).
+
+If you use the fast search algorithms, please cite:
+
+> Joris D.C. Alkema, Rachel G. de Jong, Kristian F.D. Rietveld, and Frank W. Takes.
+> *Fast and Effective Search for Budgeted Network Anonymization.* Forthcoming (2026).
+
+```bibtex
+@unpublished{alkema2026fast,
+  title = {Fast and Effective Search for Budgeted Network Anonymization},
+  author = {Alkema, Joris D. C. and de Jong, Rachel G. and Rietveld, Kristian F. D. and Takes, Frank W.},
+  year = {2026},
+  note = {Forthcoming}
+}
+```
+
+Include the
+[paper code tag](https://github.com/JorisAlkema/optianon/tree/paper/2026-fast-effective-search)
+or the commit used in your experiments. Publication details will be added when
+the paper is released.
+
+If you use `sana`, please cite its method paper:
+
+<details>
+<summary>SANA — BibTeX</summary>
+
+[A Simulated Annealing Approach to Social Network Anonymization](https://doi.org/10.1007/978-3-032-16645-6_18).
+
+```bibtex
+@inproceedings{arsene2026simulated,
+  title = {A Simulated Annealing Approach to Social Network Anonymization},
+  author = {Arsene, E. Denisa and de Jong, Rachel G. and Takes, Frank W. and Latour, Anna L. D.},
+  booktitle = {Complex Networks \& Their Applications XIV},
+  series = {Studies in Computational Intelligence},
+  volume = {1263},
+  pages = {205--216},
+  publisher = {Springer},
+  year = {2026},
+  doi = {10.1007/978-3-032-16645-6_18}
+}
+```
+
+</details>
+
+For ANO-NET and its fuzzy anonymity or cascade modes, see the
+[ANO-NET citation instructions](reference/README.md#citation).
+
+## Credits and license
+
+Based on [OptiAnon](https://github.com/franktakes/optianon), with
+[ANO-NET](https://github.com/RacheldeJong/ANONET) included for additional measures
+and anonymization algorithms. The graph libraries are
+[teexgraph](https://github.com/franktakes/teexgraph) and
+[Nauty/Traces](https://users.cecs.anu.edu.au/~bdm/nauty/).
+
+See [LICENSE](LICENSE) for the project's Apache-2.0 license. Dependencies retain
+their own licenses, including [teexgraph's GPL-3.0 license](teexgraph/LICENSE)
+and [ANO-NET's Apache-2.0 license](reference/anonet/LICENSE).

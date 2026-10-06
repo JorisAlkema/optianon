@@ -1,31 +1,39 @@
 cmake_minimum_required(VERSION 3.16)
-project(optianon LANGUAGES CXX)
+project(fast-network-anonymization LANGUAGES CXX)
 
-# C++ standard
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Options
-option(OPT_USE_OPENMP "Enable OpenMP (if available)" ON)
+find_package(OpenMP REQUIRED)
 
-# OpenMP (optional)
-if(OPT_USE_OPENMP)
-  find_package(OpenMP QUIET)
-endif()
-
-add_executable(optianon
-  src/main.cpp
-  src/optianon.cpp
+add_executable(optianon_run
+    teexgraph/src/Graph.cpp
+    teexgraph/src/Timer.cpp
+    teexgraph/src/BDGraph.cpp
+    teexgraph/src/CenGraph.cpp
+    src/graph_state.cpp
+    src/algorithms/greedy.cpp
+    src/algorithms/fast_tracking.cpp
+    src/algorithms/lns.cpp
+    src/algorithms/multistart.cpp
+    src/algorithms/sana.cpp
+    src/main.cpp
 )
-target_include_directories(optianon PUBLIC include/)
-target_include_directories(optianon PUBLIC src/)
-target_link_libraries(optianon PRIVATE OpenMP::OpenMP_CXX)
-target_compile_options(optianon PRIVATE -O3 -Wall -pedantic)
-#target_compile_options(optianon PRIVATE -g -pg)
 
-add_subdirectory(libs/teexgraph EXCLUDE_FROM_ALL)
+target_include_directories(optianon_run
+    PRIVATE include
+    PRIVATE teexgraph/include
+)
 
-  target_link_libraries(optianon PRIVATE teexgraphlib)
+target_link_libraries(optianon_run
+    PRIVATE OpenMP::OpenMP_CXX
+)
 
-
+target_compile_options(optianon_run PRIVATE
+    $<$<CONFIG:Release>:-O3>
+    $<$<CONFIG:RelWithDebInfo>:-O3 -g>
+    -Wall
+    -Wextra
+    -Wpedantic
+)

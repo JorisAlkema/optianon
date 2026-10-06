@@ -1,0 +1,10 @@
+diff --git a/src/experiments/experiments.h b/src/experiments/experiments.h
+--- a/src/experiments/experiments.h
++++ b/src/experiments/experiments.h
+@@ -6,6 +6,5 @@
+ #include "../graph/graphgen.h"
+ #include "../equivalence/equivalence.h"
+ #include "../util.h"
+-#include "../tests/test.h"
+ #include "../anonalg/anonymization.h"
+ #include "../equivalence/cascade.h"

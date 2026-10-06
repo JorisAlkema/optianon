@@ -1,0 +1,6 @@
+[submodule "teexgraph"]
+	path = teexgraph
+	url = https://github.com/franktakes/teexgraph.git
+[submodule "reference/anonet"]
+	path = reference/anonet
+	url = https://github.com/RacheldeJong/ANONET.git
