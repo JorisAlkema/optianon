@@ -10,10 +10,10 @@ while limiting the number of deleted edges.
 | Paper | Code |
 | --- | --- |
 | *Fast and Effective Search for Budgeted Network Anonymization* — Alkema, de Jong, Rietveld, Takes, forthcoming (2026) | [`paper/2026-fast-effective-search`](https://github.com/JorisAlkema/optianon/tree/paper/2026-fast-effective-search) |
-| [*Fuzzy k-anonymity in complex networks*](https://doi.org/10.1038/s41598-026-59941-6) — de Jong, van der Loo, Takes (2026) | [Fuzzy OptiAnon](https://github.com/JorisAlkema/optianon/tree/archive/fuzzy-anon) and [ANO-NET](reference/README.md) |
+| [*Fuzzy k-anonymity in complex networks*](https://doi.org/10.1038/s41598-026-59941-6) — de Jong, van der Loo, Takes (2026) | [Fuzzy OptiAnon](https://github.com/JorisAlkema/optianon/tree/archive/fuzzy-anon) and [ANO-NET](reference/anonet/README.md) |
 | [*A Simulated Annealing Approach to Social Network Anonymization*](https://doi.org/10.1007/978-3-032-16645-6_18) — Arsene, de Jong, Takes, Latour (COMPLEX NETWORKS 2025; published 2026) | [Original SANA code](https://github.com/arsenedenisa/Simulated-Annealing-for-Network-Anonymization); [C++ implementation here](src/algorithms/sana.cpp) |
-| [*The anonymization problem in social networks*](https://arxiv.org/abs/2409.16163) — de Jong, van der Loo, Takes (2024 preprint; WAW 2026) | [ANO-NET](reference/README.md) |
-| [*A systematic comparison of measures for publishing k-anonymous social network data*](https://arxiv.org/abs/2407.02290) — de Jong, van der Loo, Takes (2024 preprint; revised 2025) | [ANO-NET](reference/README.md) |
+| [*The anonymization problem in social networks*](https://arxiv.org/abs/2409.16163) — de Jong, van der Loo, Takes (2024 preprint; WAW 2026) | [ANO-NET](reference/anonet/README.md) |
+| [*A systematic comparison of measures for publishing k-anonymous social network data*](https://arxiv.org/abs/2407.02290) — de Jong, van der Loo, Takes (2024 preprint; revised 2025) | [ANO-NET](reference/anonet/README.md) |
 
 ANO-NET is included as a pinned submodule; Fuzzy OptiAnon is preserved on an
 archive branch. These are not paper-specific releases. See
@@ -30,7 +30,7 @@ archive branch. These are not paper-specific releases. See
 | Program | Measures and algorithms | Instructions |
 | --- | --- | --- |
 | `optianon_run` | Degree and triangle-count signatures; greedy, fast tracking, class-targeted, LNS, multistart, and SANA | Below |
-| ANO-NET | Multiple anonymity measures, fuzzy evaluation, anonymity cascade, and heuristics including edge sampling and affected unique nodes | [Build and usage](reference/README.md) |
+| ANO-NET | Multiple anonymity measures, fuzzy evaluation, anonymity cascade, and heuristics including edge sampling and affected unique nodes | [Original README](reference/anonet/README.md) |
 
 ## Build
 
@@ -48,6 +48,17 @@ make
 For an existing checkout, initialize dependencies with
 `git submodule sync --recursive` followed by
 `git submodule update --init --recursive`.
+
+
+For ANO-NET, build Nauty `nauty27r3` as described in its
+[original README](reference/anonet/README.md#installation), then run:
+
+```bash
+bash reference/build-anonet.sh /path/to/nauty27r3
+```
+
+This builds `build/anonet/anonet` and applies the missing-header fix to a temporary
+source copy, leaving the submodule unchanged.
 
 ## Usage
 
@@ -98,7 +109,7 @@ BEST_EDGE_SET<TAB>source|target<TAB>source|target...
 
 Edges use the original input labels. Loading messages go to standard error.
 `optianon_run` uses exact degree and triangle-count signatures with `k = 2`.
-For other measures and fuzzy anonymity, use [ANO-NET](reference/README.md).
+For other measures and fuzzy anonymity, use [ANO-NET](reference/anonet/README.md).
 
 Included datasets and their sources are listed in the [dataset manifest](datasets/MANIFEST.md).
 
@@ -150,7 +161,7 @@ If you use `sana`, please cite its method paper:
 </details>
 
 For ANO-NET and its fuzzy anonymity or cascade modes, see the
-[ANO-NET citation instructions](reference/README.md#citation).
+[ANO-NET citation instructions](reference/anonet/README.md#citing-ano-net).
 
 ## Credits and license
 
