@@ -5,11 +5,16 @@ networks by deleting edges. A node is unique when no other node has the same
 structural signature. Anonymization aims to reduce the number of unique nodes
 while limiting the number of deleted edges.
 
-## Papers and code
+## Paper
 
 | Paper | Code |
 | --- | --- |
 | *Fast and Effective Search for Budgeted Network Anonymization* — Alkema, de Jong, Rietveld, Takes, forthcoming (2026) | [`paper/2026-fast-effective-search`](https://github.com/JorisAlkema/optianon/tree/paper/2026-fast-effective-search) |
+
+## Related papers and code
+
+| Paper | Code |
+| --- | --- |
 | [*Fuzzy k-anonymity in complex networks*](https://doi.org/10.1038/s41598-026-59941-6) — de Jong, van der Loo, Takes (2026) | [Fuzzy OptiAnon](https://github.com/JorisAlkema/optianon/tree/archive/fuzzy-anon) and [ANO-NET](https://github.com/RacheldeJong/ANONET/blob/fe7c28096865911a723cb4d932ed09721d541e2d/README.md) |
 | [*A Simulated Annealing Approach to Social Network Anonymization*](https://doi.org/10.1007/978-3-032-16645-6_18) — Arsene, de Jong, Takes, Latour (COMPLEX NETWORKS 2025; published 2026) | [Original SANA code](https://github.com/arsenedenisa/Simulated-Annealing-for-Network-Anonymization); [C++ implementation here](src/algorithms/sana.cpp) |
 | [*The anonymization problem in social networks*](https://arxiv.org/abs/2409.16163) — de Jong, van der Loo, Takes (2024 preprint; WAW 2026) | [ANO-NET](https://github.com/RacheldeJong/ANONET/blob/fe7c28096865911a723cb4d932ed09721d541e2d/README.md) |
