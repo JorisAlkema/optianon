@@ -1,0 +1,29 @@
+CXX ?= g++
+CXXFLAGS ?= -std=c++17 -O3 -Wall -Wextra -Wpedantic -Iinclude -Iteexgraph/include -fopenmp
+
+TEEX_SRCS = teexgraph/src/Graph.cpp \
+            teexgraph/src/Timer.cpp \
+            teexgraph/src/BDGraph.cpp \
+            teexgraph/src/CenGraph.cpp
+
+SRCS = src/graph_state.cpp \
+       src/algorithms/greedy.cpp \
+       src/algorithms/fast_tracking.cpp \
+       src/algorithms/lns.cpp \
+       src/main.cpp
+
+OBJS = $(TEEX_SRCS:.cpp=.o) $(SRCS:.cpp=.o)
+TARGET = optianon_run
+
+.PHONY: all clean
+
+all: $(TARGET)
+
+$(TARGET): $(OBJS)
+	$(CXX) $(CXXFLAGS) -o $@ $^
+
+%.o: %.cpp
+	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+clean:
+	rm -f $(OBJS) $(TARGET)

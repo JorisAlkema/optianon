@@ -1,0 +1,3 @@
+[submodule "teexgraph"]
+	path = teexgraph
+	url = https://github.com/JorisAlkema/teexgraph.git
