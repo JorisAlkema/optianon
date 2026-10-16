@@ -76,6 +76,7 @@ source copy, leaving the submodule unchanged.
 | Greedy | `greedy` |
 | Fast tracking | `fasttracking` |
 | Class-targeted | `class-targeted` |
+| Class-targeted, parallel rounds | `class-targeted-batch` |
 | Large neighborhood search | `lns`, `lns-ct` |
 | Multistart | `multistart`, `multistart-ct` |
 | Simulated annealing | `sana` |
@@ -83,6 +84,18 @@ source copy, leaving the submodule unchanged.
 SANA is the simulated annealing method introduced by Arsene et al. in the paper
 listed above. The `sana` command runs the C++ implementation in this repository;
 the authors' original implementation is linked in the paper table.
+
+`class-targeted-batch` is meant for very large graphs and uses OpenMP threads.
+Every `OPTIANON_BATCH` deletions it rescores all edges in parallel; in between,
+it only refreshes candidates next to the changed nodes. With
+`OPTIANON_APPROX=g` that refresh is a cheap guess of `g` per unique endpoint
+(for example `104`), and candidates are scored exactly before deletion. With
+the defaults (`OPTIANON_BATCH=1`, `OPTIANON_APPROX=0`) it returns the same
+result as `class-targeted`:
+
+```bash
+OPTIANON_BATCH=10000 OPTIANON_APPROX=104 ./optianon_run class-targeted-batch graph.txt
+```
 
 The `-ct` variants use class-targeted search. Input is a whitespace-separated edge
 list of integer node labels, with each undirected edge listed once and no

@@ -25,6 +25,12 @@ Result classTargeted(GraphState &graph,
                      std::size_t budget_value,
                      std::ostream *progress = nullptr);
 
+// Class-targeted search in parallel rounds for very large graphs; see
+// ct_batch.cpp for OPTIANON_BATCH and OPTIANON_APPROX.
+Result classTargetedBatch(GraphState &graph,
+                          std::size_t budget_value,
+                          std::ostream *progress = nullptr);
+
 Result classTargetedRandomTies(GraphState &graph,
                                std::size_t budget_value,
                                std::mt19937_64 &random_ties);

@@ -41,6 +41,13 @@ struct ClassChange {
     int change = 0;
 };
 
+// Working buffers for previewDeletion; one per thread lets several threads
+// preview deletions on the same graph at once.
+struct PreviewScratch {
+    std::vector<NodeId> common;
+    std::vector<std::pair<StateKey, int>> updates;
+};
+
 struct ClassCountChange {
     StateKey key = 0;
     int before = 0;
@@ -57,10 +64,12 @@ class GraphState {
     int liveEdgeCount() const { return edgeCount() - deleted_edge_count_; }
 
     std::pair<NodeLabel, NodeLabel> edgeLabels(EdgeId edge_id) const;
+    Edge edgeEndpoints(EdgeId edge_id) const { return edges_[edge_id]; }
     bool isDeleted(EdgeId edge_id) const;
 
     EgoState egoState(NodeId node) const;
     int uniqueness() const;
+    bool nodeIsUnique(NodeId node) const { return isUnique(node); }
 
     void collectLiveIncidentEdges(NodeId node, std::vector<EdgeId> &output) const;
     // Live edges whose two endpoints are both live neighbors of node.
@@ -85,6 +94,7 @@ class GraphState {
     bool isUnique(NodeId node) const;
     int classCount(StateKey state_key) const;
     void collectCommonNeighbors(NodeId u, NodeId v);
+    void commonNeighbors(NodeId u, NodeId v, std::vector<NodeId> &output) const;
     void rebuildEgoStates();
     void rebuildClasses();
     void changeEdge(EdgeId edge_id, bool restore);
@@ -101,7 +111,7 @@ class GraphState {
     int unique_nodes_ = 0;
 
     std::vector<NodeId> common_buffer_;
-    std::vector<std::pair<StateKey, int>> state_updates_;
+    PreviewScratch preview_scratch_;
     std::vector<NodeId> last_changed_nodes_;
     std::vector<std::pair<StateKey, int>> count_deltas_;
     std::vector<ClassCountChange> last_class_count_changes_;
@@ -109,6 +119,8 @@ class GraphState {
     friend GraphState loadGraph(const std::string &filename);
     friend DeletionPreview previewDeletion(
         GraphState &, EdgeId, std::vector<ClassChange> *);
+    friend DeletionPreview previewDeletion(
+        const GraphState &, EdgeId, PreviewScratch &, std::vector<ClassChange> *);
     friend void deleteEdge(GraphState &, EdgeId);
     friend void restoreEdge(GraphState &, EdgeId);
 };
@@ -120,6 +132,13 @@ GraphState loadGraph(const std::string &filename);
 DeletionPreview previewDeletion(
     GraphState &graph,
     EdgeId edge,
+    std::vector<ClassChange> *class_changes = nullptr);
+
+// The same, without touching graph: thread-safe with one scratch per thread.
+DeletionPreview previewDeletion(
+    const GraphState &graph,
+    EdgeId edge,
+    PreviewScratch &scratch,
     std::vector<ClassChange> *class_changes = nullptr);
 
 void deleteEdge(GraphState &graph, EdgeId edge);

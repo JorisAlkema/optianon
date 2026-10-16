@@ -59,9 +59,15 @@ int GraphState::classCount(StateKey state_key) const {
 }
 
 void GraphState::collectCommonNeighbors(NodeId u, NodeId v) {
+    commonNeighbors(u, v, common_buffer_);
+}
+
+void GraphState::commonNeighbors(NodeId u,
+                                 NodeId v,
+                                 std::vector<NodeId> &output) const {
     // The adjacency order is fixed after construction. Unlike a static graph
     // intersection, this query must skip edges deleted by the search.
-    common_buffer_.clear();
+    output.clear();
     const auto &left = adjacency_[u];
     const auto &right = adjacency_[v];
     std::size_t i = 0;
@@ -74,7 +80,7 @@ void GraphState::collectCommonNeighbors(NodeId u, NodeId v) {
         } else {
             if (!isDeleted(left[i].edge)
                 && !isDeleted(right[j].edge)) {
-                common_buffer_.push_back(left[i].node);
+                output.push_back(left[i].node);
             }
             ++i;
             ++j;
@@ -212,7 +218,6 @@ GraphState::GraphState(const teexgraph::Graph &G) {
     rebuildEgoStates();
     rebuildClasses();
     common_buffer_.reserve(64);
-    state_updates_.reserve(128);
 }
 
 GraphState loadGraph(const std::string &filename) {
@@ -226,18 +231,28 @@ GraphState loadGraph(const std::string &filename) {
 DeletionPreview previewDeletion(GraphState &graph,
                                 EdgeId edge_id,
                                 std::vector<ClassChange> *class_changes) {
+    return previewDeletion(
+        static_cast<const GraphState &>(graph), edge_id,
+        graph.preview_scratch_, class_changes);
+}
+
+DeletionPreview previewDeletion(const GraphState &graph,
+                                EdgeId edge_id,
+                                PreviewScratch &scratch,
+                                std::vector<ClassChange> *class_changes) {
     const Edge candidate = graph.edges_[edge_id];
-    graph.collectCommonNeighbors(candidate.u, candidate.v);
-    const int common_neighbors = static_cast<int>(graph.common_buffer_.size());
+    graph.commonNeighbors(candidate.u, candidate.v, scratch.common);
+    const int common_neighbors = static_cast<int>(scratch.common.size());
 
     DeletionPreview preview;
     preview.touched_unique_nodes = (graph.isUnique(candidate.u) ? 1 : 0)
                                  + (graph.isUnique(candidate.v) ? 1 : 0);
-    for (NodeId node : graph.common_buffer_) {
+    for (NodeId node : scratch.common) {
         preview.touched_unique_nodes += graph.isUnique(node) ? 1 : 0;
     }
 
-    graph.state_updates_.clear();
+    auto &updates = scratch.updates;
+    updates.clear();
     if (class_changes != nullptr) {
         class_changes->clear();
     }
@@ -245,8 +260,8 @@ DeletionPreview previewDeletion(GraphState &graph,
         const StateKey old_state = graph.stateOf(node);
         const StateKey new_state = GraphState::packState(degree, triangles);
         if (old_state != new_state) {
-            graph.state_updates_.push_back({old_state, -1});
-            graph.state_updates_.push_back({new_state, 1});
+            updates.push_back({old_state, -1});
+            updates.push_back({new_state, 1});
         }
     };
 
@@ -256,17 +271,16 @@ DeletionPreview previewDeletion(GraphState &graph,
     add(candidate.v,
         graph.ego_[candidate.v].degree - 1,
         graph.ego_[candidate.v].triangles - common_neighbors);
-    for (NodeId node : graph.common_buffer_) {
+    for (NodeId node : scratch.common) {
         add(node, graph.ego_[node].degree, graph.ego_[node].triangles - 1);
     }
 
-    std::sort(graph.state_updates_.begin(), graph.state_updates_.end());
-    for (std::size_t index = 0; index < graph.state_updates_.size();) {
-        const StateKey key = graph.state_updates_[index].first;
+    std::sort(updates.begin(), updates.end());
+    for (std::size_t index = 0; index < updates.size();) {
+        const StateKey key = updates[index].first;
         int change = 0;
-        while (index < graph.state_updates_.size()
-               && graph.state_updates_[index].first == key) {
-            change += graph.state_updates_[index].second;
+        while (index < updates.size() && updates[index].first == key) {
+            change += updates[index].second;
             ++index;
         }
         if (class_changes != nullptr) {

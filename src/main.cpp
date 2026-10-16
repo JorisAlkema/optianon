@@ -32,7 +32,7 @@ int main(int argc, char **argv) {
     if (argc < 3 || argc > 5) {
         std::cerr
             << "usage: optianon_run "
-               "<greedy|fasttracking|class-targeted|lns|lns-ct|"
+               "<greedy|fasttracking|class-targeted|class-targeted-batch|lns|lns-ct|"
                "multistart|multistart-ct|sana> <graph.csv> "
                "[budget-fraction] [seed]\n";
         return 1;
@@ -61,6 +61,8 @@ int main(int argc, char **argv) {
                 graph, budget, false, nullptr, &std::cerr);
         } else if (algorithm == "class-targeted") {
             answer = optianon::classTargeted(graph, budget, &std::cerr);
+        } else if (algorithm == "class-targeted-batch") {
+            answer = optianon::classTargetedBatch(graph, budget, &std::cerr);
         } else if (algorithm == "lns") {
             answer = optianon::lns(graph, budget, false, seed);
         } else if (algorithm == "lns-ct") {

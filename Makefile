@@ -10,6 +10,7 @@ SRCS = src/graph_state.cpp \
        src/algorithms/greedy.cpp \
        src/algorithms/fast_tracking.cpp \
        src/algorithms/candidate_cache.cpp \
+       src/algorithms/ct_batch.cpp \
        src/algorithms/lns.cpp \
        src/algorithms/multistart.cpp \
        src/algorithms/sana.cpp \
