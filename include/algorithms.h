@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <iosfwd>
 #include <random>
 #include <vector>
 
@@ -13,12 +14,16 @@ Result greedy(GraphState &graph,
               std::size_t budget_value,
               std::vector<EdgeId> *selection_trace = nullptr);
 
+// progress, when set, receives progress and improvement lines.
 Result fastTracking(GraphState &graph,
                     std::size_t budget_value,
                     bool verify_minimum = false,
-                    std::vector<EdgeId> *selection_trace = nullptr);
+                    std::vector<EdgeId> *selection_trace = nullptr,
+                    std::ostream *progress = nullptr);
 
-Result classTargeted(GraphState &graph, std::size_t budget_value);
+Result classTargeted(GraphState &graph,
+                     std::size_t budget_value,
+                     std::ostream *progress = nullptr);
 
 Result classTargetedRandomTies(GraphState &graph,
                                std::size_t budget_value,

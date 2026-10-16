@@ -1,5 +1,7 @@
 #pragma once
 
+#include "flat_count_map.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -33,6 +35,18 @@ struct DeletionPreview {
     int touched_unique_nodes = 0;
 };
 
+// Net change a deletion would make to one class count.
+struct ClassChange {
+    StateKey key = 0;
+    int change = 0;
+};
+
+struct ClassCountChange {
+    StateKey key = 0;
+    int before = 0;
+    int after = 0;
+};
+
 class GraphState {
   public:
     GraphState() = default;
@@ -49,9 +63,12 @@ class GraphState {
     int uniqueness() const;
 
     void collectLiveIncidentEdges(NodeId node, std::vector<EdgeId> &output) const;
+    // Live edges whose two endpoints are both live neighbors of node.
+    void collectLiveTriangleEdges(NodeId node, std::vector<EdgeId> &output) const;
     const std::vector<NodeId> &lastChangedNodes() const { return last_changed_nodes_; }
-    const std::vector<StateKey> &lastChangedStateKeys() const {
-        return last_changed_state_keys_;
+    // Class counts changed by the last delete or restore.
+    const std::vector<ClassCountChange> &lastClassCountChanges() const {
+        return last_class_count_changes_;
     }
 
   private:
@@ -61,6 +78,9 @@ class GraphState {
     };
 
     static StateKey packState(int degree, int triangles);
+    StateKey stateOf(NodeId node) const {
+        return packState(ego_[node].degree, ego_[node].triangles);
+    }
     int classSize(NodeId node) const;
     bool isUnique(NodeId node) const;
     int classCount(StateKey state_key) const;
@@ -76,30 +96,31 @@ class GraphState {
     std::vector<bool> deleted_;
     int deleted_edge_count_ = 0;
 
-    std::vector<int> degree_;
-    std::vector<int> triangles_;
-    std::vector<StateKey> node_state_;
-    std::unordered_map<StateKey, int> class_counts_;
+    std::vector<EgoState> ego_;
+    FlatCountMap class_counts_;
     int unique_nodes_ = 0;
 
     std::vector<NodeId> common_buffer_;
     std::vector<std::pair<StateKey, int>> state_updates_;
     std::vector<NodeId> last_changed_nodes_;
-    std::vector<StateKey> last_changed_state_keys_;
+    std::vector<std::pair<StateKey, int>> count_deltas_;
+    std::vector<ClassCountChange> last_class_count_changes_;
 
     friend GraphState loadGraph(const std::string &filename);
     friend DeletionPreview previewDeletion(
-        GraphState &, EdgeId, std::vector<StateKey> *);
+        GraphState &, EdgeId, std::vector<ClassChange> *);
     friend void deleteEdge(GraphState &, EdgeId);
     friend void restoreEdge(GraphState &, EdgeId);
 };
 
 GraphState loadGraph(const std::string &filename);
 
+// class_changes receives, sorted by key, every class the deletion would move
+// a node into or out of.
 DeletionPreview previewDeletion(
     GraphState &graph,
     EdgeId edge,
-    std::vector<StateKey> *dependencies = nullptr);
+    std::vector<ClassChange> *class_changes = nullptr);
 
 void deleteEdge(GraphState &graph, EdgeId edge);
 void restoreEdge(GraphState &graph, EdgeId edge);

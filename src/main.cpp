@@ -57,9 +57,10 @@ int main(int argc, char **argv) {
         if (algorithm == "greedy") {
             answer = optianon::greedy(graph, budget);
         } else if (algorithm == "fasttracking") {
-            answer = optianon::fastTracking(graph, budget);
+            answer = optianon::fastTracking(
+                graph, budget, false, nullptr, &std::cerr);
         } else if (algorithm == "class-targeted") {
-            answer = optianon::classTargeted(graph, budget);
+            answer = optianon::classTargeted(graph, budget, &std::cerr);
         } else if (algorithm == "lns") {
             answer = optianon::lns(graph, budget, false, seed);
         } else if (algorithm == "lns-ct") {

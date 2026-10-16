@@ -19,16 +19,6 @@ int contribution(int count) {
 
 }  // namespace
 
-// This is overkill for now, but we may want to revisit custom hashing for
-// substantially larger graphs.
-// StateKey mixStateKey(StateKey value) {
-//     value ^= value >> 30U;
-//     value *= 0xbf58476d1ce4e5b9ULL;
-//     value ^= value >> 27U;
-//     value *= 0x94d049bb133111ebULL;
-//     return value ^ (value >> 31U);
-// }
-
 StateKey GraphState::packState(int degree, int triangles) {
     return (static_cast<StateKey>(static_cast<std::uint32_t>(degree)) << 32U)
          | static_cast<std::uint32_t>(triangles);
@@ -49,11 +39,11 @@ bool GraphState::isDeleted(EdgeId edge_id) const {
 }
 
 EgoState GraphState::egoState(NodeId node) const {
-    return {degree_[node], triangles_[node]};
+    return ego_[node];
 }
 
 int GraphState::classSize(NodeId node) const {
-    return classCount(node_state_[node]);
+    return classCount(stateOf(node));
 }
 
 bool GraphState::isUnique(NodeId node) const {
@@ -65,8 +55,7 @@ int GraphState::uniqueness() const {
 }
 
 int GraphState::classCount(StateKey state_key) const {
-    const auto found = class_counts_.find(state_key);
-    return found == class_counts_.end() ? 0 : found->second;
+    return class_counts_.find(state_key);
 }
 
 void GraphState::collectCommonNeighbors(NodeId u, NodeId v) {
@@ -104,14 +93,42 @@ void GraphState::collectLiveIncidentEdges(
     }
 }
 
+void GraphState::collectLiveTriangleEdges(
+        NodeId node,
+        std::vector<EdgeId> &output) const {
+    output.clear();
+    const auto &center = adjacency_[node];
+    for (const Neighbor &left : center) {
+        if (isDeleted(left.edge)) {
+            continue;
+        }
+        const auto &outer = adjacency_[left.node];
+        std::size_t i = 0;
+        std::size_t j = 0;
+        while (i < outer.size() && j < center.size()) {
+            if (outer[i].node < center[j].node) {
+                ++i;
+            } else if (center[j].node < outer[i].node) {
+                ++j;
+            } else {
+                if (outer[i].node > left.node
+                    && !isDeleted(outer[i].edge)
+                    && !isDeleted(center[j].edge)) {
+                    output.push_back(outer[i].edge);
+                }
+                ++i;
+                ++j;
+            }
+        }
+    }
+}
+
 void GraphState::rebuildEgoStates() {
-    degree_.assign(node_count_, 0);
-    triangles_.assign(node_count_, 0);
-    node_state_.assign(node_count_, 0);
+    ego_.assign(node_count_, EgoState{});
 
     for (NodeId node = 0; node < node_count_; ++node) {
         for (const Neighbor &neighbor : adjacency_[node]) {
-            degree_[node] += isDeleted(neighbor.edge) ? 0 : 1;
+            ego_[node].degree += isDeleted(neighbor.edge) ? 0 : 1;
         }
     }
 
@@ -122,26 +139,24 @@ void GraphState::rebuildEgoStates() {
         const Edge candidate = edges_[edge_id];
         collectCommonNeighbors(candidate.u, candidate.v);
         const int common = static_cast<int>(common_buffer_.size());
-        triangles_[candidate.u] += common;
-        triangles_[candidate.v] += common;
+        ego_[candidate.u].triangles += common;
+        ego_[candidate.v].triangles += common;
     }
     for (NodeId node = 0; node < node_count_; ++node) {
-        triangles_[node] /= 2;
-        node_state_[node] = packState(degree_[node], triangles_[node]);
+        ego_[node].triangles /= 2;
     }
 }
 
 void GraphState::rebuildClasses() {
     class_counts_.clear();
-    class_counts_.reserve(static_cast<std::size_t>(node_count_));
     unique_nodes_ = 0;
 
     for (NodeId node = 0; node < node_count_; ++node) {
-        ++class_counts_[node_state_[node]];
+        ++class_counts_[stateOf(node)];
     }
-    for (const auto &entry : class_counts_) {
-        unique_nodes_ += contribution(entry.second);
-    }
+    class_counts_.forEach([&](StateKey, int count) {
+        unique_nodes_ += contribution(count);
+    });
 }
 
 GraphState::GraphState(const teexgraph::Graph &G) {
@@ -210,7 +225,7 @@ GraphState loadGraph(const std::string &filename) {
 
 DeletionPreview previewDeletion(GraphState &graph,
                                 EdgeId edge_id,
-                                std::vector<StateKey> *dependencies) {
+                                std::vector<ClassChange> *class_changes) {
     const Edge candidate = graph.edges_[edge_id];
     graph.collectCommonNeighbors(candidate.u, candidate.v);
     const int common_neighbors = static_cast<int>(graph.common_buffer_.size());
@@ -223,11 +238,11 @@ DeletionPreview previewDeletion(GraphState &graph,
     }
 
     graph.state_updates_.clear();
-    if (dependencies != nullptr) {
-        dependencies->clear();
+    if (class_changes != nullptr) {
+        class_changes->clear();
     }
     const auto add = [&](NodeId node, int degree, int triangles) {
-        const StateKey old_state = graph.node_state_[node];
+        const StateKey old_state = graph.stateOf(node);
         const StateKey new_state = GraphState::packState(degree, triangles);
         if (old_state != new_state) {
             graph.state_updates_.push_back({old_state, -1});
@@ -236,26 +251,26 @@ DeletionPreview previewDeletion(GraphState &graph,
     };
 
     add(candidate.u,
-        graph.degree_[candidate.u] - 1,
-        graph.triangles_[candidate.u] - common_neighbors);
+        graph.ego_[candidate.u].degree - 1,
+        graph.ego_[candidate.u].triangles - common_neighbors);
     add(candidate.v,
-        graph.degree_[candidate.v] - 1,
-        graph.triangles_[candidate.v] - common_neighbors);
+        graph.ego_[candidate.v].degree - 1,
+        graph.ego_[candidate.v].triangles - common_neighbors);
     for (NodeId node : graph.common_buffer_) {
-        add(node, graph.degree_[node], graph.triangles_[node] - 1);
+        add(node, graph.ego_[node].degree, graph.ego_[node].triangles - 1);
     }
 
     std::sort(graph.state_updates_.begin(), graph.state_updates_.end());
     for (std::size_t index = 0; index < graph.state_updates_.size();) {
         const StateKey key = graph.state_updates_[index].first;
-        if (dependencies != nullptr) {
-            dependencies->push_back(key);
-        }
         int change = 0;
         while (index < graph.state_updates_.size()
                && graph.state_updates_[index].first == key) {
             change += graph.state_updates_[index].second;
             ++index;
+        }
+        if (class_changes != nullptr) {
+            class_changes->push_back({key, change});
         }
         if (change == 0) {
             continue;
@@ -275,7 +290,7 @@ void GraphState::changeEdge(EdgeId edge_id, bool restore) {
     last_changed_nodes_ = common_buffer_;
     last_changed_nodes_.push_back(candidate.u);
     last_changed_nodes_.push_back(candidate.v);
-    last_changed_state_keys_.clear();
+    count_deltas_.clear();
 
     if (restore) {
         deleted_[edge_id] = false;
@@ -289,16 +304,15 @@ void GraphState::changeEdge(EdgeId edge_id, bool restore) {
     const auto transition = [&](NodeId node,
                                 int degree_delta,
                                 int triangle_delta) {
-        const StateKey old_state = node_state_[node];
-        degree_[node] += degree_delta;
-        triangles_[node] += triangle_delta;
-        const StateKey new_state = packState(degree_[node], triangles_[node]);
-        node_state_[node] = new_state;
+        const StateKey old_state = stateOf(node);
+        ego_[node].degree += degree_delta;
+        ego_[node].triangles += triangle_delta;
+        const StateKey new_state = stateOf(node);
         if (old_state == new_state) {
             return;
         }
 
-        int &old_count = class_counts_.at(old_state);
+        int &old_count = class_counts_[old_state];
         unique_nodes_ -= contribution(old_count);
         --old_count;
         unique_nodes_ += contribution(old_count);
@@ -308,8 +322,8 @@ void GraphState::changeEdge(EdgeId edge_id, bool restore) {
         ++new_count;
         unique_nodes_ += contribution(new_count);
 
-        last_changed_state_keys_.push_back(old_state);
-        last_changed_state_keys_.push_back(new_state);
+        count_deltas_.push_back({old_state, -1});
+        count_deltas_.push_back({new_state, 1});
     };
 
     transition(candidate.u, direction, direction * common_neighbors);
@@ -318,11 +332,21 @@ void GraphState::changeEdge(EdgeId edge_id, bool restore) {
         transition(node, 0, direction);
     }
 
-    std::sort(last_changed_state_keys_.begin(), last_changed_state_keys_.end());
-    last_changed_state_keys_.erase(
-        std::unique(last_changed_state_keys_.begin(),
-                    last_changed_state_keys_.end()),
-        last_changed_state_keys_.end());
+    std::sort(count_deltas_.begin(), count_deltas_.end());
+    last_class_count_changes_.clear();
+    for (std::size_t index = 0; index < count_deltas_.size();) {
+        const StateKey key = count_deltas_[index].first;
+        int change = 0;
+        while (index < count_deltas_.size()
+               && count_deltas_[index].first == key) {
+            change += count_deltas_[index].second;
+            ++index;
+        }
+        if (change != 0) {
+            const int after = classCount(key);
+            last_class_count_changes_.push_back({key, after - change, after});
+        }
+    }
 }
 
 void deleteEdge(GraphState &graph, EdgeId edge) {
