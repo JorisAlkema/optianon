@@ -8,10 +8,6 @@
 #include <utility>
 #include <vector>
 
-namespace teexgraph {
-class Graph;
-}
-
 namespace optianon {
 
 using NodeId = int;
@@ -46,7 +42,6 @@ inline int atRisk(int count) {
 class GraphState {
   public:
     GraphState() = default;
-    explicit GraphState(const teexgraph::Graph &G);
 
     int nodeCount() const { return node_count_; }
     int edgeCount() const { return static_cast<int>(edges_.size()); }
@@ -75,6 +70,9 @@ class GraphState {
         NodeId node = -1;
         EdgeId edge = -1;
     };
+
+    // Edges sorted by (u, v), u < v, without repeats.
+    GraphState(std::vector<NodeLabel> labels, std::vector<Edge> edges);
 
     int classSize(NodeId node) const;
     void collectCommonNeighbors(NodeId u, NodeId v);

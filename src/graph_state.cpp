@@ -1,11 +1,12 @@
 #include "optianon.h"
-#include <teexgraph/Graph.h>
 
 #include <algorithm>
 #include <cassert>
-#include <fstream>
 #include <limits>
-#include <sstream>
+#include <cstdint>
+#include <cstdio>
+#include <utility>
+#include <vector>
 #include <stdexcept>
 
 namespace optianon {
@@ -156,47 +157,163 @@ void GraphState::rebuildClasses() {
     });
 }
 
-GraphState::GraphState(const teexgraph::Graph &G) {
-    if (!G.isUndirected()) {
-        throw std::invalid_argument("GraphState requires an undirected graph");
+GraphState::GraphState(std::vector<NodeLabel> labels, std::vector<Edge> edges)
+    : node_count_(static_cast<int>(labels.size())),
+      node_labels_(std::move(labels)),
+      edges_(std::move(edges)),
+      adjacency_(node_count_),
+      deleted_(edges_.size(), false) {
+    std::vector<int> degree(node_count_, 0);
+    for (const Edge edge : edges_) {
+        ++degree[edge.u];
+        ++degree[edge.v];
     }
-    node_count_ = G.nodes(teexgraph::Scope::FULL);
-    node_labels_.resize(node_count_);
-    for (NodeId u = 0; u < node_count_; ++u) {
-        node_labels_[u] = G.revMapNode(u);
+    for (NodeId node = 0; node < node_count_; ++node) {
+        adjacency_[node].reserve(static_cast<std::size_t>(degree[node]));
     }
-
-    // teexgraph's neighbour lists are sorted and unique, so the edges come out
-    // sorted by (u, v) and every adjacency list sorted by node.
-    edges_.reserve(static_cast<std::size_t>(G.edges(teexgraph::Scope::FULL) / 2));
-    adjacency_.resize(node_count_);
-    for (NodeId u = 0; u < node_count_; ++u) {
-        adjacency_[u].reserve(G.neighbors(u).size());
-        for (int v : G.neighbors(u)) {
-            if (u < v) {
-                edges_.push_back({u, v});
-            }
-        }
-    }
+    // Edges are sorted by (u, v), so every adjacency list comes out sorted.
     for (EdgeId edge_id = 0; edge_id < edgeCount(); ++edge_id) {
         const Edge edge = edges_[edge_id];
         adjacency_[edge.u].push_back({edge.v, edge_id});
         adjacency_[edge.v].push_back({edge.u, edge_id});
     }
-    deleted_.assign(edges_.size(), false);
     rebuildEgoStates();
     rebuildClasses();
     common_buffer_.reserve(64);
     state_updates_.reserve(128);
 }
 
-GraphState loadGraph(const std::string &filename) {
-    // No node limit: teexgraph allocates nodes as they appear.
-    teexgraph::Graph G(std::numeric_limits<int>::max());
-    if (!G.loadUndirected(filename)) {
-        throw std::runtime_error("failed to load graph via teexgraph: " + filename);
+namespace {
+
+bool isSpace(char c) {
+    return c == ' ' || c == '\t' || c == '\r' || c == '\v' || c == '\f';
+}
+
+// An integer as `stream >> long` reads it: whitespace, an optional sign, then
+// digits. False without digits or on overflow.
+bool readLabel(const char *&at, const char *end, NodeLabel &value) {
+    while (at < end && isSpace(*at)) {
+        ++at;
     }
-    return GraphState(G);
+    const bool negative = at < end && *at == '-';
+    if (at < end && (*at == '-' || *at == '+')) {
+        ++at;
+    }
+    if (at == end || *at < '0' || *at > '9') {
+        return false;
+    }
+    const unsigned long long limit = static_cast<unsigned long long>(
+        std::numeric_limits<NodeLabel>::max()) + (negative ? 1 : 0);
+    unsigned long long magnitude = 0;
+    for (; at < end && *at >= '0' && *at <= '9'; ++at) {
+        const unsigned digit = static_cast<unsigned>(*at - '0');
+        if (magnitude > (limit - digit) / 10) {
+            return false;
+        }
+        magnitude = 10 * magnitude + digit;
+    }
+    value = negative ? static_cast<NodeLabel>(0ULL - magnitude) : static_cast<NodeLabel>(magnitude);
+    return true;
+}
+
+}  // namespace
+
+// Lines whose first two fields are integers are edges; other lines are
+// skipped. Nodes are numbered in order of first appearance; self-loops add
+// their node but no edge, and repeated edges count once.
+GraphState loadGraph(const std::string &filename) {
+    std::FILE *file = std::fopen(filename.c_str(), "rb");
+    if (file == nullptr) {
+        throw std::runtime_error("cannot open " + filename);
+    }
+    FlatCountMap ids;  // label -> node id + 1
+    std::vector<NodeLabel> labels;
+    std::vector<Edge> pairs;
+    const auto node = [&](NodeLabel label) {
+        if (label == -1) {
+            throw std::runtime_error("node label -1 is not supported");
+        }
+        int &slot = ids[static_cast<std::uint64_t>(label)];
+        if (slot == 0) {
+            labels.push_back(label);
+            slot = static_cast<int>(labels.size());
+        }
+        return slot - 1;
+    };
+    const auto parse = [&](const char *at, const char *end) {
+        NodeLabel u = 0;
+        NodeLabel v = 0;
+        if (readLabel(at, end, u) && readLabel(at, end, v)) {
+            const NodeId a = node(u);
+            const NodeId b = node(v);
+            if (a != b) {
+                pairs.push_back({std::min(a, b), std::max(a, b)});
+            }
+            return true;
+        }
+        return false;
+    };
+
+    std::vector<char> buffer(std::size_t{1} << 24);
+    std::size_t kept = 0;
+    bool any = false;
+    while (true) {
+        const std::size_t got = std::fread(buffer.data() + kept, 1, buffer.size() - kept, file);
+        const std::size_t filled = kept + got;
+        const bool done = got == 0;
+        std::size_t line = 0;
+        for (std::size_t at = 0; at < filled; ++at) {
+            if (buffer[at] == '\n') {
+                any = parse(buffer.data() + line, buffer.data() + at) || any;
+                line = at + 1;
+            }
+        }
+        if (done) {
+            if (line < filled) {
+                any = parse(buffer.data() + line, buffer.data() + filled) || any;
+            }
+            break;
+        }
+        kept = filled - line;
+        std::copy(buffer.begin() + static_cast<std::ptrdiff_t>(line),
+                  buffer.begin() + static_cast<std::ptrdiff_t>(filled), buffer.begin());
+        if (kept == buffer.size()) {
+            buffer.resize(2 * buffer.size());
+        }
+    }
+    const bool failed = std::ferror(file) != 0;
+    std::fclose(file);
+    if (failed || !any) {
+        throw std::runtime_error("failed to read an edge list from " + filename);
+    }
+
+    // Sort by (u, v) and drop repeats: count per u, then sort each run of v.
+    const std::size_t n = labels.size();
+    std::vector<std::size_t> start(n + 1, 0);
+    for (const Edge pair : pairs) {
+        ++start[static_cast<std::size_t>(pair.u) + 1];
+    }
+    for (std::size_t u = 0; u < n; ++u) {
+        start[u + 1] += start[u];
+    }
+    std::vector<NodeId> others(pairs.size());
+    std::vector<std::size_t> next(start.begin(), start.end() - 1);
+    for (const Edge pair : pairs) {
+        others[next[pair.u]++] = pair.v;
+    }
+    pairs.clear();
+    pairs.shrink_to_fit();
+    std::vector<Edge> edges;
+    for (std::size_t u = 0; u < n; ++u) {
+        const auto first = others.begin() + static_cast<std::ptrdiff_t>(start[u]);
+        const auto last = others.begin() + static_cast<std::ptrdiff_t>(start[u + 1]);
+        std::sort(first, last);
+        const auto unique_last = std::unique(first, last);
+        for (auto v = first; v != unique_last; ++v) {
+            edges.push_back({static_cast<NodeId>(u), *v});
+        }
+    }
+    return GraphState(std::move(labels), std::move(edges));
 }
 
 DeletionPreview previewDeletion(GraphState &graph,
