@@ -96,6 +96,29 @@ void GraphState::collectLiveIncidentEdges(
     }
 }
 
+void GraphState::collectLiveTriangleEdges(
+        NodeId node,
+        std::vector<EdgeId> &output) const {
+    output.clear();
+    const auto &center = adjacency_[node];
+    const auto live = [&](NodeId other) {
+        const auto found = std::lower_bound(
+            center.begin(), center.end(), other,
+            [](const Neighbor &entry, NodeId value) { return entry.node < value; });
+        return found != center.end() && found->node == other && !isDeleted(found->edge);
+    };
+    for (const Neighbor &left : center) {
+        if (isDeleted(left.edge)) {
+            continue;
+        }
+        for (const Neighbor &right : adjacency_[left.node]) {
+            if (right.node > left.node && !isDeleted(right.edge) && live(right.node)) {
+                output.push_back(right.edge);
+            }
+        }
+    }
+}
+
 void GraphState::rebuildEgoStates() {
     degree_.assign(node_count_, 0);
     triangles_.assign(node_count_, 0);
@@ -258,6 +281,26 @@ DeletionPreview previewDeletion(GraphState &graph,
         preview.uniqueness_delta += atRisk(after) - atRisk(before);
     }
     return preview;
+}
+
+NodePreview previewDeletionFor(GraphState &graph, EdgeId edge_id, NodeId node) {
+    NodePreview result;
+    result.uniqueness_delta = previewDeletion(graph, edge_id).uniqueness_delta;
+    const Edge candidate = graph.edges_[edge_id];
+    const int common_neighbors = static_cast<int>(graph.common_buffer_.size());
+    result.new_state = node == candidate.u || node == candidate.v
+        ? GraphState::packState(graph.degree_[node] - 1, graph.triangles_[node] - common_neighbors)
+        : GraphState::packState(graph.degree_[node], graph.triangles_[node] - 1);
+    result.class_after = graph.classCount(result.new_state);
+    for (const auto &[key, change] : graph.state_updates_) {
+        if (key == result.new_state) {
+            result.class_after += change;
+        }
+        if (change < 0) {
+            result.highest_left = std::max(result.highest_left, key);
+        }
+    }
+    return result;
 }
 
 void GraphState::changeEdge(EdgeId edge_id, bool restore) {

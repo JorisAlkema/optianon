@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <iosfwd>
 #include <random>
 #include <vector>
 
@@ -38,6 +39,20 @@ Result multistart(GraphState &graph,
                   bool use_class_targeted_rule);
 
 Result sana(GraphState &graph, std::size_t budget_value);
+
+// Deletes around the node at risk with the highest ego state first: its own
+// ties or ties between two of its neighbours. Ranked by the rule, then the
+// change in the number at risk, then the larger drop of the node.
+//   make_safe (TB)   prefer a deletion after which the node is safe
+//   stay_below (UP)  prefer a deletion that moves no node above it
+enum class SweepRule {
+    make_safe,
+    stay_below,
+};
+Result topDownSweep(GraphState &graph,
+                    std::size_t budget_value,
+                    SweepRule rule = SweepRule::make_safe,
+                    std::ostream *progress = nullptr);
 
 void printResult(const GraphState &graph,
                  const Result &answer,

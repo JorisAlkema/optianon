@@ -56,8 +56,14 @@ class GraphState {
 
     EgoState egoState(NodeId node) const;
     int uniqueness() const;
+    static StateKey packState(int degree, int triangles);
+    StateKey stateKey(NodeId node) const { return node_state_[node]; }
+    int classCount(StateKey state_key) const;
+    bool isUnique(NodeId node) const;
 
     void collectLiveIncidentEdges(NodeId node, std::vector<EdgeId> &output) const;
+    // Live edges between two live neighbours of node.
+    void collectLiveTriangleEdges(NodeId node, std::vector<EdgeId> &output) const;
     const std::vector<NodeId> &lastChangedNodes() const { return last_changed_nodes_; }
     const std::vector<StateKey> &lastChangedStateKeys() const {
         return last_changed_state_keys_;
@@ -69,10 +75,7 @@ class GraphState {
         EdgeId edge = -1;
     };
 
-    static StateKey packState(int degree, int triangles);
     int classSize(NodeId node) const;
-    bool isUnique(NodeId node) const;
-    int classCount(StateKey state_key) const;
     void collectCommonNeighbors(NodeId u, NodeId v);
     void rebuildEgoStates();
     void rebuildClasses();
@@ -99,6 +102,7 @@ class GraphState {
     friend GraphState loadGraph(const std::string &filename);
     friend DeletionPreview previewDeletion(
         GraphState &, EdgeId, std::vector<StateKey> *);
+    friend struct NodePreview previewDeletionFor(GraphState &, EdgeId, NodeId);
     friend void deleteEdge(GraphState &, EdgeId);
     friend void restoreEdge(GraphState &, EdgeId);
 };
@@ -109,6 +113,17 @@ DeletionPreview previewDeletion(
     GraphState &graph,
     EdgeId edge,
     std::vector<StateKey> *dependencies = nullptr);
+
+// previewDeletion seen from a node the deletion moves (an endpoint or a
+// common neighbour): also its new state, the size of its new class, and the
+// highest class any node leaves.
+struct NodePreview {
+    int uniqueness_delta = 0;
+    StateKey new_state = 0;
+    int class_after = 0;
+    StateKey highest_left = 0;
+};
+NodePreview previewDeletionFor(GraphState &graph, EdgeId edge, NodeId node);
 
 void deleteEdge(GraphState &graph, EdgeId edge);
 void restoreEdge(GraphState &graph, EdgeId edge);

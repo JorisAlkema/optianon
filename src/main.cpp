@@ -34,7 +34,7 @@ int main(int argc, char **argv) {
         std::cerr
             << "usage: optianon_run "
                "<greedy|fasttracking|class-targeted|lns|lns-ct|"
-               "multistart|multistart-ct|sana> <graph.csv> "
+               "multistart|multistart-ct|sana|top-down-sweep> <graph.csv> "
                "[budget-fraction] [seed]\n";
         return 1;
     }
@@ -47,6 +47,15 @@ int main(int argc, char **argv) {
             if (optianon::anonymity_k < 2) {
                 throw std::invalid_argument("OPTIANON_K must be at least 2");
             }
+        }
+        // OPTIANON_SWEEP: TB (default) or UP, for top-down-sweep.
+        auto sweep = optianon::SweepRule::make_safe;
+        if (const char *name = std::getenv("OPTIANON_SWEEP")) {
+            const std::string value = name;
+            if (value != "TB" && value != "UP") {
+                throw std::invalid_argument("OPTIANON_SWEEP must be TB or UP");
+            }
+            sweep = value == "TB" ? optianon::SweepRule::make_safe : optianon::SweepRule::stay_below;
         }
         optianon::GraphState graph = optianon::loadGraph(argv[2]);
         const double budget_fraction = argc >= 4
@@ -78,6 +87,8 @@ int main(int argc, char **argv) {
             answer = optianon::multistart(graph, budget, true);
         } else if (algorithm == "sana") {
             answer = optianon::sana(graph, budget);
+        } else if (algorithm == "top-down-sweep") {
+            answer = optianon::topDownSweep(graph, budget, sweep, &std::cerr);
         } else {
             std::cerr << "unknown algorithm: " << algorithm << '\n';
             return 1;

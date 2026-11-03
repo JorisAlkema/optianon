@@ -18,6 +18,7 @@ add_executable(optianon_run
     src/algorithms/lns.cpp
     src/algorithms/multistart.cpp
     src/algorithms/sana.cpp
+    src/algorithms/top_down_sweep.cpp
     src/main.cpp
 )
 

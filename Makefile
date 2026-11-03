@@ -12,6 +12,7 @@ SRCS = src/graph_state.cpp \
        src/algorithms/lns.cpp \
        src/algorithms/multistart.cpp \
        src/algorithms/sana.cpp \
+       src/algorithms/top_down_sweep.cpp \
        src/main.cpp
 
 OBJS = $(TEEX_SRCS:.cpp=.o) $(SRCS:.cpp=.o)

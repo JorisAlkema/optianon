@@ -34,7 +34,7 @@ archive branch. These are not paper-specific releases. See
 
 | Program | Measures and algorithms | Instructions |
 | --- | --- | --- |
-| `optianon_run` | Degree and triangle-count signatures; greedy, fast tracking, class-targeted, LNS, multistart, and SANA | Below |
+| `optianon_run` | Degree and triangle-count signatures; greedy, fast tracking, class-targeted, LNS, multistart, SANA, and the top-down sweep | Below |
 | ANO-NET | Multiple anonymity measures, fuzzy evaluation, anonymity cascade, and heuristics including edge sampling and affected unique nodes | [Original README](https://github.com/RacheldeJong/ANONET/blob/fe7c28096865911a723cb4d932ed09721d541e2d/README.md) |
 
 ## Build
@@ -79,10 +79,21 @@ source copy, leaving the submodule unchanged.
 | Large neighborhood search | `lns`, `lns-ct` |
 | Multistart | `multistart`, `multistart-ct` |
 | Simulated annealing | `sana` |
+| Top-down sweep | `top-down-sweep` |
 
 SANA is the simulated annealing method introduced by Arsene et al. in the paper
 listed above. The `sana` command runs the C++ implementation in this repository;
 the authors' original implementation is linked in the paper table.
+
+The top-down sweep takes the node at risk with the highest signature (degree,
+then triangles) and deletes one of its edges or an edge between two of its
+neighbours, so side effects move nodes down into denser classes. The candidates
+are ranked by the rule in `OPTIANON_SWEEP`, then by the change in the number of
+nodes at risk, then by the larger drop of the node:
+
+- `TB` (default): prefer a deletion after which the node is safe;
+- `UP`: prefer a deletion that moves no node above it. It needs more deletions,
+  but deletes edges with fewer common neighbours.
 
 The `-ct` variants use class-targeted search. Input is a whitespace-separated edge
 list of integer node labels, with each undirected edge listed once and no
@@ -113,7 +124,8 @@ BEST_EDGE_SET<TAB>source|target<TAB>source|target...
 ```
 
 Edges use the original input labels. Loading messages go to standard error.
-`optianon_run` uses exact degree and triangle-count signatures with `k = 2`.
+`optianon_run` uses exact degree and triangle-count signatures. Nodes in classes
+smaller than `OPTIANON_K` (default 2) count as at risk.
 For other measures and fuzzy anonymity, use [ANO-NET](https://github.com/RacheldeJong/ANONET/blob/fe7c28096865911a723cb4d932ed09721d541e2d/README.md).
 
 Included datasets and their sources are listed in the [dataset manifest](datasets/MANIFEST.md).
