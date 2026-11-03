@@ -42,7 +42,7 @@ Result sana(GraphState &graph, std::size_t budget_value);
 
 // Deletes around the node at risk with the highest ego state first: its own
 // ties or ties between two of its neighbours. Ranked by the rule, then the
-// change in the number at risk, then the larger drop of the node.
+// change in the number at risk.
 //   make_safe (TB)   prefer a deletion after which the node is safe
 //   stay_below (UP)  prefer a deletion that moves no node above it
 enum class SweepRule {

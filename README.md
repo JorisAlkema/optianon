@@ -86,7 +86,7 @@ The top-down sweep takes the node at risk with the highest signature (degree,
 then triangles) and deletes one of its edges or an edge between two of its
 neighbours, so side effects move nodes down into denser classes. The candidates
 are ranked by the rule in `OPTIANON_SWEEP`, then by the change in the number of
-nodes at risk, then by the larger drop of the node:
+nodes at risk:
 
 - `TB` (default): prefer a deletion after which the node is safe;
 - `UP`: prefer a deletion that moves no node above it. It needs more deletions,

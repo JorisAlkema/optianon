@@ -102,15 +102,13 @@ Result topDownSweep(GraphState &graph, std::size_t budget_value, SweepRule rule,
         }
 
         const StateKey from = graph.stateKey(u);
-        std::tuple<bool, int, long long, EdgeId> best{true, 0, 0, -1};
+        std::tuple<bool, int, EdgeId> best{true, 0, -1};
         const auto score = [&](EdgeId edge) {
             const NodePreview preview = previewDeletionFor(graph, edge, u);
             const bool unwanted = rule == SweepRule::make_safe ? atRisk(preview.class_after) > 0
                                                                : preview.highest_left > from;
-            const long long drop = static_cast<long long>(preview.new_state) - static_cast<long long>(from);
-            const std::tuple<bool, int, long long, EdgeId> candidate{unwanted, preview.uniqueness_delta,
-                                                                     drop, edge};
-            if (std::get<3>(best) < 0 || candidate < best) {
+            const std::tuple<bool, int, EdgeId> candidate{unwanted, preview.uniqueness_delta, edge};
+            if (std::get<2>(best) < 0 || candidate < best) {
                 best = candidate;
             }
         };
@@ -121,7 +119,7 @@ Result topDownSweep(GraphState &graph, std::size_t budget_value, SweepRule rule,
             score(edge);
         }
 
-        const EdgeId chosen = std::get<3>(best);
+        const EdgeId chosen = std::get<2>(best);
         deleteEdge(graph, chosen);
         sequence.push_back(chosen);
 
