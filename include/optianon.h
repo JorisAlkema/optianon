@@ -30,6 +30,16 @@ struct DeletionPreview {
     int touched_unique_nodes = 0;
 };
 
+// previewDeletion seen from a node the deletion moves (an endpoint or a
+// common neighbour): also its new state, the size of its new class, and the
+// highest class any node leaves.
+struct NodePreview {
+    int uniqueness_delta = 0;
+    StateKey new_state = 0;
+    int class_after = 0;
+    StateKey highest_left = 0;
+};
+
 // Nodes in a class smaller than this are at risk (2: the unique nodes). Set
 // once, before loading a graph.
 inline int anonymity_k = 2;
@@ -52,10 +62,9 @@ class GraphState {
 
     EgoState egoState(NodeId node) const;
     int uniqueness() const;
-    static StateKey packState(int degree, int triangles);
     StateKey stateKey(NodeId node) const { return node_state_[node]; }
     int classCount(StateKey state_key) const;
-    bool isUnique(NodeId node) const;
+    bool isAtRisk(NodeId node) const;
 
     void collectLiveIncidentEdges(NodeId node, std::vector<EdgeId> &output) const;
     // Live edges between two live neighbours of node.
@@ -74,10 +83,9 @@ class GraphState {
     // Edges sorted by (u, v), u < v, without repeats.
     GraphState(std::vector<NodeLabel> labels, std::vector<Edge> edges);
 
+    static StateKey packState(int degree, int triangles);
     int classSize(NodeId node) const;
     void collectCommonNeighbors(NodeId u, NodeId v);
-    void rebuildEgoStates();
-    void rebuildClasses();
     void changeEdge(EdgeId edge_id, bool restore);
 
     int node_count_ = 0;
@@ -101,7 +109,7 @@ class GraphState {
     friend GraphState loadGraph(const std::string &filename);
     friend DeletionPreview previewDeletion(
         GraphState &, EdgeId, std::vector<StateKey> *);
-    friend struct NodePreview previewDeletionFor(GraphState &, EdgeId, NodeId);
+    friend NodePreview previewDeletionFor(GraphState &, EdgeId, NodeId);
     friend void deleteEdge(GraphState &, EdgeId);
     friend void restoreEdge(GraphState &, EdgeId);
 };
@@ -113,15 +121,6 @@ DeletionPreview previewDeletion(
     EdgeId edge,
     std::vector<StateKey> *dependencies = nullptr);
 
-// previewDeletion seen from a node the deletion moves (an endpoint or a
-// common neighbour): also its new state, the size of its new class, and the
-// highest class any node leaves.
-struct NodePreview {
-    int uniqueness_delta = 0;
-    StateKey new_state = 0;
-    int class_after = 0;
-    StateKey highest_left = 0;
-};
 NodePreview previewDeletionFor(GraphState &graph, EdgeId edge, NodeId node);
 
 void deleteEdge(GraphState &graph, EdgeId edge);

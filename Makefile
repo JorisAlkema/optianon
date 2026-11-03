@@ -1,5 +1,5 @@
 CXX ?= g++
-CXXFLAGS ?= -std=c++17 -O3 -Wall -Wextra -Wpedantic -Iinclude -fopenmp
+CXXFLAGS ?= -std=c++17 -O3 -Wall -Wextra -Wpedantic -Iinclude
 
 SRCS = src/graph_state.cpp \
        src/algorithms/greedy.cpp \

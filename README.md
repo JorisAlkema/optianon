@@ -39,7 +39,7 @@ archive branch. These are not paper-specific releases. See
 
 ## Build
 
-Requires Git, GNU Make, and a C++17 compiler with OpenMP support, such as GCC.
+Requires Git, GNU Make, and a C++17 compiler, such as GCC.
 
 ```bash
 git clone --recurse-submodules https://github.com/JorisAlkema/optianon.git

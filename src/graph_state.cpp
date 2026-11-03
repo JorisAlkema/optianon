@@ -48,7 +48,7 @@ int GraphState::classSize(NodeId node) const {
     return classCount(node_state_[node]);
 }
 
-bool GraphState::isUnique(NodeId node) const {
+bool GraphState::isAtRisk(NodeId node) const {
     return atRisk(classSize(node)) > 0;
 }
 
@@ -118,58 +118,21 @@ void GraphState::collectLiveTriangleEdges(
     }
 }
 
-void GraphState::rebuildEgoStates() {
-    degree_.assign(node_count_, 0);
-    triangles_.assign(node_count_, 0);
-    node_state_.assign(node_count_, 0);
-
-    for (NodeId node = 0; node < node_count_; ++node) {
-        for (const Neighbor &neighbor : adjacency_[node]) {
-            degree_[node] += isDeleted(neighbor.edge) ? 0 : 1;
-        }
-    }
-
-    for (EdgeId edge_id = 0; edge_id < edgeCount(); ++edge_id) {
-        if (isDeleted(edge_id)) {
-            continue;
-        }
-        const Edge candidate = edges_[edge_id];
-        collectCommonNeighbors(candidate.u, candidate.v);
-        const int common = static_cast<int>(common_buffer_.size());
-        triangles_[candidate.u] += common;
-        triangles_[candidate.v] += common;
-    }
-    for (NodeId node = 0; node < node_count_; ++node) {
-        triangles_[node] /= 2;
-        node_state_[node] = packState(degree_[node], triangles_[node]);
-    }
-}
-
-void GraphState::rebuildClasses() {
-    class_counts_.clear();
-    unique_nodes_ = 0;
-
-    for (NodeId node = 0; node < node_count_; ++node) {
-        ++class_counts_[node_state_[node]];
-    }
-    class_counts_.forEach([&](StateKey, int count) {
-        unique_nodes_ += atRisk(count);
-    });
-}
-
 GraphState::GraphState(std::vector<NodeLabel> labels, std::vector<Edge> edges)
     : node_count_(static_cast<int>(labels.size())),
       node_labels_(std::move(labels)),
       edges_(std::move(edges)),
       adjacency_(node_count_),
-      deleted_(edges_.size(), false) {
-    std::vector<int> degree(node_count_, 0);
+      deleted_(edges_.size(), false),
+      degree_(node_count_, 0),
+      triangles_(node_count_, 0),
+      node_state_(node_count_, 0) {
     for (const Edge edge : edges_) {
-        ++degree[edge.u];
-        ++degree[edge.v];
+        ++degree_[edge.u];
+        ++degree_[edge.v];
     }
     for (NodeId node = 0; node < node_count_; ++node) {
-        adjacency_[node].reserve(static_cast<std::size_t>(degree[node]));
+        adjacency_[node].reserve(static_cast<std::size_t>(degree_[node]));
     }
     // Edges are sorted by (u, v), so every adjacency list comes out sorted.
     for (EdgeId edge_id = 0; edge_id < edgeCount(); ++edge_id) {
@@ -177,8 +140,21 @@ GraphState::GraphState(std::vector<NodeLabel> labels, std::vector<Edge> edges)
         adjacency_[edge.u].push_back({edge.v, edge_id});
         adjacency_[edge.v].push_back({edge.u, edge_id});
     }
-    rebuildEgoStates();
-    rebuildClasses();
+    for (EdgeId edge_id = 0; edge_id < edgeCount(); ++edge_id) {
+        const Edge edge = edges_[edge_id];
+        collectCommonNeighbors(edge.u, edge.v);
+        const int common = static_cast<int>(common_buffer_.size());
+        triangles_[edge.u] += common;
+        triangles_[edge.v] += common;
+    }
+    for (NodeId node = 0; node < node_count_; ++node) {
+        triangles_[node] /= 2;
+        node_state_[node] = packState(degree_[node], triangles_[node]);
+        ++class_counts_[node_state_[node]];
+    }
+    class_counts_.forEach([&](StateKey, int count) {
+        unique_nodes_ += atRisk(count);
+    });
     common_buffer_.reserve(64);
     state_updates_.reserve(128);
 }
@@ -324,10 +300,10 @@ DeletionPreview previewDeletion(GraphState &graph,
     const int common_neighbors = static_cast<int>(graph.common_buffer_.size());
 
     DeletionPreview preview;
-    preview.touched_unique_nodes = (graph.isUnique(candidate.u) ? 1 : 0)
-                                 + (graph.isUnique(candidate.v) ? 1 : 0);
+    preview.touched_unique_nodes = (graph.isAtRisk(candidate.u) ? 1 : 0)
+                                 + (graph.isAtRisk(candidate.v) ? 1 : 0);
     for (NodeId node : graph.common_buffer_) {
-        preview.touched_unique_nodes += graph.isUnique(node) ? 1 : 0;
+        preview.touched_unique_nodes += graph.isAtRisk(node) ? 1 : 0;
     }
 
     graph.state_updates_.clear();

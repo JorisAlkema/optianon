@@ -64,17 +64,16 @@ Result topDownSweep(GraphState &graph, std::size_t budget_value, SweepRule rule,
     // Nodes at risk by key; the highest is at the back.
     ClassMembers members(graph);
     std::set<std::pair<StateKey, NodeId>> top;
-    std::vector<StateKey> filed(static_cast<std::size_t>(graph.nodeCount()));
-    std::vector<char> is_filed(static_cast<std::size_t>(graph.nodeCount()), 0);
+    constexpr StateKey not_filed = ~StateKey{0};
+    std::vector<StateKey> filed(static_cast<std::size_t>(graph.nodeCount()), not_filed);
     const auto refile = [&](NodeId node) {
-        if (is_filed[node]) {
+        if (filed[node] != not_filed) {
             top.erase({filed[node], node});
-            is_filed[node] = 0;
+            filed[node] = not_filed;
         }
-        if (graph.isUnique(node)) {
+        if (graph.isAtRisk(node)) {
             filed[node] = graph.stateKey(node);
             top.insert({filed[node], node});
-            is_filed[node] = 1;
         }
     };
     for (NodeId node = 0; node < graph.nodeCount(); ++node) {
@@ -98,7 +97,7 @@ Result topDownSweep(GraphState &graph, std::size_t budget_value, SweepRule rule,
         graph.collectLiveTriangleEdges(u, pairs);
         if (own.empty() && pairs.empty()) {
             top.erase({filed[u], u});
-            is_filed[u] = 0;
+            filed[u] = not_filed;
             continue;
         }
 

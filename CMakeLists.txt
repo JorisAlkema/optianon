@@ -5,8 +5,6 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-find_package(OpenMP REQUIRED)
-
 add_executable(optianon_run
     src/graph_state.cpp
     src/algorithms/greedy.cpp
@@ -20,10 +18,6 @@ add_executable(optianon_run
 
 target_include_directories(optianon_run
     PRIVATE include
-)
-
-target_link_libraries(optianon_run
-    PRIVATE OpenMP::OpenMP_CXX
 )
 
 target_compile_options(optianon_run PRIVATE
