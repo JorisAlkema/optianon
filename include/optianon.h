@@ -1,9 +1,10 @@
 #pragma once
 
+#include "flat_count_map.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <string>
-#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -91,7 +92,7 @@ class GraphState {
     std::vector<int> degree_;
     std::vector<int> triangles_;
     std::vector<StateKey> node_state_;
-    std::unordered_map<StateKey, int> class_counts_;
+    FlatCountMap class_counts_;
     int unique_nodes_ = 0;
 
     std::vector<NodeId> common_buffer_;

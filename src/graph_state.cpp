@@ -7,7 +7,6 @@
 #include <limits>
 #include <sstream>
 #include <stdexcept>
-#include <unordered_map>
 
 namespace optianon {
 
@@ -57,8 +56,7 @@ int GraphState::uniqueness() const {
 }
 
 int GraphState::classCount(StateKey state_key) const {
-    const auto found = class_counts_.find(state_key);
-    return found == class_counts_.end() ? 0 : found->second;
+    return class_counts_.find(state_key);
 }
 
 void GraphState::collectCommonNeighbors(NodeId u, NodeId v) {
@@ -148,15 +146,14 @@ void GraphState::rebuildEgoStates() {
 
 void GraphState::rebuildClasses() {
     class_counts_.clear();
-    class_counts_.reserve(static_cast<std::size_t>(node_count_));
     unique_nodes_ = 0;
 
     for (NodeId node = 0; node < node_count_; ++node) {
         ++class_counts_[node_state_[node]];
     }
-    for (const auto &entry : class_counts_) {
-        unique_nodes_ += atRisk(entry.second);
-    }
+    class_counts_.forEach([&](StateKey, int count) {
+        unique_nodes_ += atRisk(count);
+    });
 }
 
 GraphState::GraphState(const teexgraph::Graph &G) {
@@ -169,44 +166,22 @@ GraphState::GraphState(const teexgraph::Graph &G) {
         node_labels_[u] = G.revMapNode(u);
     }
 
-    std::vector<Edge> input_edges;
+    // teexgraph's neighbour lists are sorted and unique, so the edges come out
+    // sorted by (u, v) and every adjacency list sorted by node.
+    edges_.reserve(static_cast<std::size_t>(G.edges(teexgraph::Scope::FULL) / 2));
+    adjacency_.resize(node_count_);
     for (NodeId u = 0; u < node_count_; ++u) {
+        adjacency_[u].reserve(G.neighbors(u).size());
         for (int v : G.neighbors(u)) {
             if (u < v) {
-                input_edges.push_back({u, v});
+                edges_.push_back({u, v});
             }
         }
     }
-    edges_ = std::move(input_edges);
-
-    std::sort(
-        edges_.begin(),
-        edges_.end(),
-        [](const Edge &left, const Edge &right) {
-            return left.u < right.u || (left.u == right.u && left.v < right.v);
-        });
-    edges_.erase(
-        std::unique(
-            edges_.begin(),
-            edges_.end(),
-            [](const Edge &left, const Edge &right) {
-                return left.u == right.u && left.v == right.v;
-            }),
-        edges_.end());
-
-    adjacency_.resize(node_count_);
     for (EdgeId edge_id = 0; edge_id < edgeCount(); ++edge_id) {
         const Edge edge = edges_[edge_id];
         adjacency_[edge.u].push_back({edge.v, edge_id});
         adjacency_[edge.v].push_back({edge.u, edge_id});
-    }
-    for (auto &neighbors : adjacency_) {
-        std::sort(
-            neighbors.begin(),
-            neighbors.end(),
-            [](const GraphState::Neighbor &left, const GraphState::Neighbor &right) {
-                return left.node < right.node;
-            });
     }
     deleted_.assign(edges_.size(), false);
     rebuildEgoStates();
@@ -333,7 +308,7 @@ void GraphState::changeEdge(EdgeId edge_id, bool restore) {
             return;
         }
 
-        int &old_count = class_counts_.at(old_state);
+        int &old_count = class_counts_[old_state];
         unique_nodes_ -= atRisk(old_count);
         --old_count;
         unique_nodes_ += atRisk(old_count);
