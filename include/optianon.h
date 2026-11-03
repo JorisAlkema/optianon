@@ -33,6 +33,15 @@ struct DeletionPreview {
     int touched_unique_nodes = 0;
 };
 
+// Nodes in a class smaller than this are at risk (2: the unique nodes). Set
+// once, before loading a graph.
+inline int anonymity_k = 2;
+
+// The nodes a class of `count` nodes puts at risk.
+inline int atRisk(int count) {
+    return count > 0 && count < anonymity_k ? count : 0;
+}
+
 class GraphState {
   public:
     GraphState() = default;

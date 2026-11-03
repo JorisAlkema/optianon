@@ -2,6 +2,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <cstdlib>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -40,6 +41,13 @@ int main(int argc, char **argv) {
 
     try {
         const std::string algorithm = argv[1];
+        // OPTIANON_K: nodes in classes smaller than k are at risk (default 2: unique).
+        if (const char *k = std::getenv("OPTIANON_K")) {
+            optianon::anonymity_k = std::stoi(k);
+            if (optianon::anonymity_k < 2) {
+                throw std::invalid_argument("OPTIANON_K must be at least 2");
+            }
+        }
         optianon::GraphState graph = optianon::loadGraph(argv[2]);
         const double budget_fraction = argc >= 4
             ? std::stod(argv[3]) : default_budget_fraction;

@@ -11,14 +11,6 @@
 
 namespace optianon {
 
-namespace {
-
-int contribution(int count) {
-    return count == 1 ? 1 : 0;
-}
-
-}  // namespace
-
 // This is overkill for now, but we may want to revisit custom hashing for
 // substantially larger graphs.
 // StateKey mixStateKey(StateKey value) {
@@ -57,7 +49,7 @@ int GraphState::classSize(NodeId node) const {
 }
 
 bool GraphState::isUnique(NodeId node) const {
-    return classSize(node) == 1;
+    return atRisk(classSize(node)) > 0;
 }
 
 int GraphState::uniqueness() const {
@@ -140,7 +132,7 @@ void GraphState::rebuildClasses() {
         ++class_counts_[node_state_[node]];
     }
     for (const auto &entry : class_counts_) {
-        unique_nodes_ += contribution(entry.second);
+        unique_nodes_ += atRisk(entry.second);
     }
 }
 
@@ -263,7 +255,7 @@ DeletionPreview previewDeletion(GraphState &graph,
         const int before = graph.classCount(key);
         const int after = before + change;
         assert(after >= 0);
-        preview.uniqueness_delta += contribution(after) - contribution(before);
+        preview.uniqueness_delta += atRisk(after) - atRisk(before);
     }
     return preview;
 }
@@ -299,14 +291,14 @@ void GraphState::changeEdge(EdgeId edge_id, bool restore) {
         }
 
         int &old_count = class_counts_.at(old_state);
-        unique_nodes_ -= contribution(old_count);
+        unique_nodes_ -= atRisk(old_count);
         --old_count;
-        unique_nodes_ += contribution(old_count);
+        unique_nodes_ += atRisk(old_count);
 
         int &new_count = class_counts_[new_state];
-        unique_nodes_ -= contribution(new_count);
+        unique_nodes_ -= atRisk(new_count);
         ++new_count;
-        unique_nodes_ += contribution(new_count);
+        unique_nodes_ += atRisk(new_count);
 
         last_changed_state_keys_.push_back(old_state);
         last_changed_state_keys_.push_back(new_state);
