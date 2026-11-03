@@ -191,7 +191,8 @@ GraphState::GraphState(const teexgraph::Graph &G) {
 }
 
 GraphState loadGraph(const std::string &filename) {
-    teexgraph::Graph G;
+    // No node limit: teexgraph allocates nodes as they appear.
+    teexgraph::Graph G(std::numeric_limits<int>::max());
     if (!G.loadUndirected(filename)) {
         throw std::runtime_error("failed to load graph via teexgraph: " + filename);
     }
