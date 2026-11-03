@@ -40,9 +40,6 @@ archive branch. These are not paper-specific releases. See
 ## Build
 
 Requires Git, GNU Make, and a C++17 compiler with OpenMP support, such as GCC.
-Input graphs are loaded with [teexgraph](https://github.com/franktakes/teexgraph),
-Frank Takes' C++ graph library, included
-as a Git submodule pinned to an upstream commit.
 
 ```bash
 git clone --recurse-submodules https://github.com/JorisAlkema/optianon.git
@@ -50,9 +47,9 @@ cd optianon
 make
 ```
 
-For an existing checkout, initialize dependencies with
-`git submodule sync --recursive` followed by
-`git submodule update --init --recursive`.
+The `--recurse-submodules` flag fetches ANO-NET; `optianon_run` itself has no
+dependencies. For an existing checkout, run `git submodule sync --recursive`
+followed by `git submodule update --init --recursive`.
 
 
 For ANO-NET, build Nauty `nauty27r3` as described in its
@@ -184,10 +181,8 @@ For ANO-NET and its fuzzy anonymity or cascade modes, see the
 
 Based on [OptiAnon](https://github.com/franktakes/optianon), with
 [ANO-NET](https://github.com/RacheldeJong/ANONET) included for additional measures
-and anonymization algorithms. The graph libraries are
-[teexgraph](https://github.com/franktakes/teexgraph) and
+and anonymization algorithms. ANO-NET uses
 [Nauty/Traces](https://users.cecs.anu.edu.au/~bdm/nauty/).
 
 See [LICENSE](LICENSE) for the project's Apache-2.0 license. Dependencies retain
-their own licenses, including [teexgraph's GPL-3.0 license](https://github.com/franktakes/teexgraph/blob/0096d001441a456140f68ac02b3a04a83a5a9b2b/LICENSE)
-and [ANO-NET's Apache-2.0 license](https://github.com/RacheldeJong/ANONET/blob/fe7c28096865911a723cb4d932ed09721d541e2d/LICENSE).
+their own licenses, including [ANO-NET's Apache-2.0 license](https://github.com/RacheldeJong/ANONET/blob/fe7c28096865911a723cb4d932ed09721d541e2d/LICENSE).

@@ -1,10 +1,5 @@
 CXX ?= g++
-CXXFLAGS ?= -std=c++17 -O3 -Wall -Wextra -Wpedantic -Iinclude -Iteexgraph/include -fopenmp
-
-TEEX_SRCS = teexgraph/src/Graph.cpp \
-            teexgraph/src/Timer.cpp \
-            teexgraph/src/BDGraph.cpp \
-            teexgraph/src/CenGraph.cpp
+CXXFLAGS ?= -std=c++17 -O3 -Wall -Wextra -Wpedantic -Iinclude -fopenmp
 
 SRCS = src/graph_state.cpp \
        src/algorithms/greedy.cpp \
@@ -15,7 +10,7 @@ SRCS = src/graph_state.cpp \
        src/algorithms/top_down_sweep.cpp \
        src/main.cpp
 
-OBJS = $(TEEX_SRCS:.cpp=.o) $(SRCS:.cpp=.o)
+OBJS = $(SRCS:.cpp=.o)
 DEPS = $(SRCS:.cpp=.d)
 TARGET = optianon_run
 

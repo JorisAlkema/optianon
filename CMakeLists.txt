@@ -8,10 +8,6 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(OpenMP REQUIRED)
 
 add_executable(optianon_run
-    teexgraph/src/Graph.cpp
-    teexgraph/src/Timer.cpp
-    teexgraph/src/BDGraph.cpp
-    teexgraph/src/CenGraph.cpp
     src/graph_state.cpp
     src/algorithms/greedy.cpp
     src/algorithms/fast_tracking.cpp
@@ -24,7 +20,6 @@ add_executable(optianon_run
 
 target_include_directories(optianon_run
     PRIVATE include
-    PRIVATE teexgraph/include
 )
 
 target_link_libraries(optianon_run
